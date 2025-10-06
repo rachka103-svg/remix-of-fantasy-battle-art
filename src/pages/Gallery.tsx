@@ -1,41 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Navigation from "@/components/Navigation";
 import CharacterCard from "@/components/CharacterCard";
 import CharacterDetail from "@/components/CharacterDetail";
-import { FullscreenCardView } from "@/components/FullscreenCardView";
-import { EvolutionModal } from "@/components/EvolutionModal";
-import { EnhancementModal } from "@/components/EnhancementModal";
-import { AIAssetEditor } from "@/components/AIAssetEditor";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Character, Rarity } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
-import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import { toast } from "sonner";
-import { Wand2, Eye, Coins, Lock, CheckCircle } from "lucide-react";
 
 const Gallery = () => {
   const [filter, setFilter] = useState<Rarity | "All">("All");
-  const [ownershipFilter, setOwnershipFilter] = useState<"All" | "Owned" | "Unowned">("All");
   const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(null);
-  const [fullscreenCharacter, setFullscreenCharacter] = useState<Character | null>(null);
-  const [evolutionCharacter, setEvolutionCharacter] = useState<Character | null>(null);
-  const [enhancementCharacter, setEnhancementCharacter] = useState<Character | null>(null);
-  const [showAIEditor, setShowAIEditor] = useState(false);
-  const [aiEditMode, setAIEditMode] = useState<"generate" | "edit">("generate");
-  
-  const { inventory, addCard, removeCard, addMaterials, removeMaterials, hasCard } = usePlayerInventory();
 
-
-  const filteredByRarity = filter === "All"
+  const filteredCharacters = filter === "All"
     ? historicalCharacters
     : historicalCharacters.filter(char => char.rarity === filter);
-
-  const filteredCharacters = ownershipFilter === "All"
-    ? filteredByRarity
-    : ownershipFilter === "Owned"
-    ? filteredByRarity.filter(char => hasCard(char.id))
-    : filteredByRarity.filter(char => !hasCard(char.id));
 
   const handleLevelUp = () => {
     toast.success("Level up feature coming soon!");
@@ -45,212 +23,52 @@ const Gallery = () => {
     toast.info(`Equipment management for ${slot} coming soon!`);
   };
 
-  const handleEvolve = (characterId: string) => {
-    toast.success("Character evolved!");
-    setEvolutionCharacter(null);
-  };
-
-  const handleEnhance = (characterId: string, materials?: { [key: string]: number }, sacrificeCards?: Character[]) => {
-    if (materials) {
-      removeMaterials(materials);
-      toast.success("Character enhanced with materials!");
-    } else if (sacrificeCards && sacrificeCards.length > 0) {
-      sacrificeCards.forEach(card => removeCard(card.id));
-      toast.success(`Character enhanced by sacrificing ${sacrificeCards.length} cards!`);
-    }
-    setEnhancementCharacter(null);
-  };
-
-  const handleSellCard = (character: Character) => {
-    if (!hasCard(character.id)) {
-      toast.error("You don't own this card!");
-      return;
-    }
-
-    const rarityValues = {
-      Common: { gold: 100, stones: 2 },
-      Rare: { gold: 500, stones: 5 },
-      Epic: { gold: 2000, stones: 15 },
-      Legendary: { gold: 10000, stones: 50 },
-    };
-
-    const value = rarityValues[character.rarity];
-    removeCard(character.id);
-    addMaterials({
-      "Gold Coins": value.gold,
-      "Enhancement Stones": value.stones,
-    });
-    toast.success(`Sold ${character.name} for ${value.gold} Gold and ${value.stones} Enhancement Stones!`);
-    setSelectedCharacter(null);
-  };
-
-  const handleImageGenerated = (imageUrl: string, characterData?: any) => {
-    if (characterData) {
-      // Add the new generated character to collection
-      addCard(characterData);
-      toast.success(`New character "${characterData.name}" added to your collection!`);
-    } else {
-      toast.success("New character art generated!");
-    }
-  };
-
   return (
-    <div className="min-h-screen pt-16 pb-8">
+    <div className="min-h-screen pt-16">
       <Navigation />
       
-      <div className="container mx-auto px-4 py-6">
-        <div className="text-center mb-6">
-          <h1 className="text-5xl font-bold mb-3 bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent animate-shimmer drop-shadow-lg">
-            Character Collection
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold mb-2 gradient-primary bg-clip-text text-transparent">
+            Character Gallery
           </h1>
-          <p className="text-muted-foreground text-lg mb-3">
-            Browse and manage your powerful heroines
+          <p className="text-muted-foreground">
+            Browse and collect powerful heroines
           </p>
-          <div className="flex items-center justify-center gap-4 text-sm">
-            <Badge variant="outline" className="flex items-center gap-2">
-              <Coins className="w-4 h-4 text-accent" />
-              {inventory.gems} Gems
-            </Badge>
-            <Badge variant="outline" className="flex items-center gap-2">
-              <Coins className="w-4 h-4 text-yellow-500" />
-              {inventory.materials["Gold Coins"] || 0} Gold
-            </Badge>
-            <Badge variant="outline" className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-primary" />
-              {inventory.ownedCards.length}/{historicalCharacters.length} Owned
-            </Badge>
-          </div>
         </div>
         
-        <div className="flex flex-wrap justify-center gap-3 mb-6">
-          <Button
-            onClick={() => {
-              setAIEditMode("generate");
-              setShowAIEditor(true);
-            }}
-            className="anime-button bg-gradient-to-r from-primary to-secondary"
-          >
-            <Wand2 className="w-4 h-4 mr-2" />
-            Generate Character
-          </Button>
-          {(["All", "Owned", "Unowned"] as const).map((ownership) => (
-            <Button
-              key={ownership}
-              variant={ownershipFilter === ownership ? "default" : "outline"}
-              onClick={() => setOwnershipFilter(ownership)}
-              className={ownershipFilter === ownership ? "glow-primary" : ""}
-            >
-              {ownership === "Owned" && <CheckCircle className="w-4 h-4 mr-1" />}
-              {ownership === "Unowned" && <Lock className="w-4 h-4 mr-1" />}
-              {ownership}
-            </Button>
-          ))}
+        <div className="flex flex-wrap justify-center gap-2 mb-8">
           {(["All", "Legendary", "Epic", "Rare", "Common"] as const).map((rarity) => (
             <Button
               key={rarity}
               variant={filter === rarity ? "default" : "outline"}
               onClick={() => setFilter(rarity)}
-              className={filter === rarity ? "glow-primary" : ""}
+              size="sm"
             >
               {rarity}
             </Button>
           ))}
         </div>
         
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
-          {filteredCharacters.map((character) => {
-            const owned = hasCard(character.id);
-            return (
-              <div key={character.id} className="relative group">
-                <div className={!owned ? "opacity-50 grayscale" : ""}>
-                  <CharacterCard 
-                    character={character}
-                    onClick={() => setSelectedCharacter(character)}
-                  />
-                </div>
-                {!owned && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-lg">
-                    <Lock className="w-8 h-8 text-white" />
-                  </div>
-                )}
-                {owned && (
-                  <Button
-                    size="icon"
-                    variant="secondary"
-                    className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setFullscreenCharacter(character);
-                    }}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {filteredCharacters.map((character) => (
+            <CharacterCard 
+              key={character.id} 
+              character={character}
+              onClick={() => setSelectedCharacter(character)}
+            />
+          ))}
         </div>
       </div>
 
-      {selectedCharacter && hasCard(selectedCharacter.id) && (
+      {selectedCharacter && (
         <CharacterDetail
           character={selectedCharacter}
           onLevelUp={handleLevelUp}
           onEquip={handleEquip}
           onClose={() => setSelectedCharacter(null)}
-          onSell={() => handleSellCard(selectedCharacter)}
         />
       )}
-
-      <FullscreenCardView
-        character={fullscreenCharacter}
-        isOpen={!!fullscreenCharacter}
-        onClose={() => setFullscreenCharacter(null)}
-        onEnhance={() => {
-          if (fullscreenCharacter) {
-            setEnhancementCharacter(fullscreenCharacter);
-            setFullscreenCharacter(null);
-          }
-        }}
-        onEvolve={() => {
-          if (fullscreenCharacter) {
-            setEvolutionCharacter(fullscreenCharacter);
-            setFullscreenCharacter(null);
-          }
-        }}
-        onEditWithAI={() => {
-          setAIEditMode("edit");
-          setShowAIEditor(true);
-        }}
-      />
-
-      {evolutionCharacter && (
-        <EvolutionModal
-          character={evolutionCharacter}
-          isOpen={true}
-          onClose={() => setEvolutionCharacter(null)}
-          onEvolve={handleEvolve}
-        />
-      )}
-
-      {enhancementCharacter && hasCard(enhancementCharacter.id) && (
-        <EnhancementModal
-          character={enhancementCharacter}
-          isOpen={true}
-          onClose={() => setEnhancementCharacter(null)}
-          onEnhance={handleEnhance}
-          availableCharacters={inventory.ownedCards.filter(c => c.id !== enhancementCharacter.id)}
-          materials={inventory.materials}
-        />
-      )}
-
-      <AIAssetEditor
-        isOpen={showAIEditor}
-        onClose={() => setShowAIEditor(false)}
-        mode={aiEditMode}
-        currentImageUrl={fullscreenCharacter?.image}
-        onImageGenerated={handleImageGenerated}
-      />
     </div>
   );
 };

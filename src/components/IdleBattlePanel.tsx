@@ -12,7 +12,7 @@ interface IdleBattlePanelProps {
 }
 
 const IdleBattlePanel = ({ currentStage, onRewardsEarned }: IdleBattlePanelProps) => {
-  const [isActive, setIsActive] = useState(true); // Auto-start idle battles
+  const [isActive, setIsActive] = useState(false);
   const [progress, setProgress] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [battlesCompleted, setBattlesCompleted] = useState(0);

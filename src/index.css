@@ -8,53 +8,42 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 240 18% 8%;
+    --background: 272 62% 6%;
     --foreground: 280 20% 98%;
 
-    --card: 240 15% 12%;
+    --card: 272 48% 12%;
     --card-foreground: 280 20% 98%;
 
-    --popover: 240 15% 12%;
+    --popover: 272 48% 12%;
     --popover-foreground: 280 20% 98%;
 
-    --primary: 330 85% 58%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 280 80% 65%;
+    --primary-foreground: 280 20% 98%;
 
-    --secondary: 280 75% 65%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 328 85% 60%;
+    --secondary-foreground: 280 20% 98%;
 
-    --muted: 240 12% 18%;
-    --muted-foreground: 280 10% 65%;
+    --muted: 272 30% 20%;
+    --muted-foreground: 280 10% 70%;
 
-    --accent: 45 100% 65%;
-    --accent-foreground: 240 18% 8%;
+    --accent: 45 100% 60%;
+    --accent-foreground: 272 62% 6%;
 
-    --destructive: 0 90% 60%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 280 20% 98%;
 
-    --border: 240 12% 18%;
-    --input: 240 12% 18%;
-    --ring: 330 85% 58%;
+    --border: 272 30% 20%;
+    --input: 272 30% 20%;
+    --ring: 280 80% 65%;
 
-    --radius: 1rem;
+    --radius: 0.75rem;
 
-    --gradient-primary: linear-gradient(135deg, hsl(330 85% 58%) 0%, hsl(280 75% 65%) 100%);
-    --gradient-hero: linear-gradient(135deg, hsl(240 18% 8%) 0%, hsl(280 40% 15%) 50%, hsl(330 50% 20%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(240 15% 14%) 0%, hsl(240 15% 10%) 100%);
-    --gradient-rare: linear-gradient(135deg, hsl(210 100% 45%) 0%, hsl(230 100% 55%) 100%);
-    --gradient-epic: linear-gradient(135deg, hsl(280 75% 65%) 0%, hsl(260 85% 55%) 100%);
-    --gradient-legendary: linear-gradient(135deg, hsl(45 100% 65%) 0%, hsl(30 100% 55%) 100%);
-    --gradient-anime: linear-gradient(135deg, hsl(330 85% 58%) 0%, hsl(280 75% 65%) 50%, hsl(240 90% 70%) 100%);
-    
-    --glow-primary: 0 0 40px hsl(330 85% 58% / 0.5);
-    --glow-legendary: 0 0 40px hsl(45 100% 65% / 0.7), 0 0 80px hsl(45 100% 65% / 0.3);
-    --glow-epic: 0 0 35px hsl(280 75% 65% / 0.6), 0 0 70px hsl(280 75% 65% / 0.3);
-    --glow-rare: 0 0 30px hsl(210 100% 50% / 0.5);
-    --glow-anime: 0 0 60px hsl(330 85% 58% / 0.6), 0 0 30px hsl(280 75% 65% / 0.4);
-    --glow-accent: 0 0 50px hsl(45 100% 65% / 0.8), 0 0 100px hsl(45 100% 65% / 0.4);
-    
-    --shadow-card: 0 10px 30px -5px hsl(240 18% 5% / 0.5);
-    --shadow-elevated: 0 20px 50px -10px hsl(330 85% 58% / 0.3);
+    --gradient-primary: linear-gradient(135deg, hsl(280 80% 65%), hsl(328 85% 60%));
+    --gradient-hero: linear-gradient(135deg, hsl(272 62% 6%) 0%, hsl(280 50% 15%) 50%, hsl(328 60% 20%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(272 48% 12%) 0%, hsl(272 48% 8%) 100%);
+    --glow-primary: 0 0 40px hsl(280 80% 65% / 0.4);
+    --glow-legendary: 0 0 30px hsl(45 100% 60% / 0.6);
+    --glow-epic: 0 0 25px hsl(280 80% 65% / 0.5);
   }
 }
 
@@ -65,8 +54,7 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
-    background: radial-gradient(ellipse at top, hsl(280 40% 15%) 0%, hsl(240 18% 8%) 50%, hsl(240 18% 5%) 100%);
-    background-attachment: fixed;
+    background: linear-gradient(135deg, hsl(272 62% 6%) 0%, hsl(280 50% 12%) 100%);
   }
 }
 
@@ -94,42 +82,6 @@ All colors MUST be HSL.
   .glow-epic {
     box-shadow: var(--glow-epic);
   }
-
-  .glow-rare {
-    box-shadow: var(--glow-rare);
-  }
-
-  .glow-anime {
-    box-shadow: var(--glow-anime);
-  }
-
-  .glow-accent {
-    box-shadow: var(--glow-accent);
-  }
-  
-  .gradient-anime {
-    background: var(--gradient-anime);
-  }
-
-  .gradient-rare {
-    background: var(--gradient-rare);
-  }
-
-  .gradient-epic {
-    background: var(--gradient-epic);
-  }
-
-  .gradient-legendary {
-    background: var(--gradient-legendary);
-  }
-
-  .shadow-card {
-    box-shadow: var(--shadow-card);
-  }
-
-  .shadow-elevated {
-    box-shadow: var(--shadow-elevated);
-  }
   
   .animate-shimmer {
     animation: shimmer 2s infinite;
@@ -147,35 +99,5 @@ All colors MUST be HSL.
   @keyframes float {
     0%, 100% { transform: translateY(0px); }
     50% { transform: translateY(-10px); }
-  }
-
-  .anime-card {
-    @apply rounded-2xl border-2 border-primary/30 bg-gradient-to-br from-card via-card to-primary/10;
-    @apply transition-all duration-300 hover:border-primary/60 hover:scale-[1.02];
-    box-shadow: var(--shadow-card);
-  }
-
-  .anime-card:hover {
-    box-shadow: var(--shadow-elevated);
-  }
-
-  .anime-button {
-    @apply relative overflow-hidden;
-    @apply before:absolute before:inset-0 before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent;
-    @apply before:translate-x-[-200%] hover:before:translate-x-[200%] before:transition-transform before:duration-700;
-  }
-
-  .mobile-rpg-header {
-    @apply sticky top-0 z-50 backdrop-blur-md bg-background/80 border-b-2 border-primary/30;
-    box-shadow: 0 4px 20px hsl(330 85% 58% / 0.2);
-  }
-
-  .stat-bar {
-    @apply relative h-2 bg-muted rounded-full overflow-hidden;
-  }
-
-  .stat-bar-fill {
-    @apply h-full rounded-full transition-all duration-500;
-    background: var(--gradient-primary);
   }
 }

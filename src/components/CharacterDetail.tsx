@@ -1,4 +1,4 @@
-import { Star, Heart, Shield, Swords, Zap, TrendingUp, Plus, Flame, Droplet, Mountain, Wind, Sun, Moon, DollarSign } from "lucide-react";
+import { Star, Heart, Shield, Swords, Zap, TrendingUp, Plus, Flame, Droplet, Mountain, Wind, Sun, Moon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -19,7 +19,6 @@ interface CharacterDetailProps {
   character: Character;
   onLevelUp?: () => void;
   onEquip?: (slot: "weapon" | "armor" | "accessory") => void;
-  onSell?: () => void;
   onClose?: () => void;
 }
 
@@ -32,19 +31,10 @@ const roleColors = {
   Support: "from-yellow-600 to-yellow-800",
 };
 
-const CharacterDetail = ({ character, onLevelUp, onEquip, onSell, onClose }: CharacterDetailProps) => {
+const CharacterDetail = ({ character, onLevelUp, onEquip, onClose }: CharacterDetailProps) => {
   const stars = character.rarity === "Legendary" ? 5 : character.rarity === "Epic" ? 4 : character.rarity === "Rare" ? 3 : 2;
   const expProgress = (character.experience / (character.level * 100)) * 100;
   const canLevelUp = character.level < character.maxLevel && character.experience >= character.level * 100;
-
-  const rarityValues = {
-    Common: { gold: 100, stones: 2 },
-    Rare: { gold: 500, stones: 5 },
-    Epic: { gold: 2000, stones: 15 },
-    Legendary: { gold: 10000, stones: 50 },
-  };
-
-  const sellValue = rarityValues[character.rarity];
 
   return (
     <div className="fixed inset-0 bg-black/80 z-50 overflow-y-auto">
@@ -205,26 +195,14 @@ const CharacterDetail = ({ character, onLevelUp, onEquip, onSell, onClose }: Cha
             </div>
 
             {/* Actions */}
-            <div className="flex flex-col gap-3 pt-4 border-t">
-              <div className="flex gap-3">
-                <Button variant="outline" onClick={onClose} className="flex-1">
-                  Close
-                </Button>
-                <Button variant="hero" className="flex-1">
-                  <Heart className="w-4 h-4" />
-                  Date
-                </Button>
-              </div>
-              {onSell && (
-                <Button 
-                  variant="destructive" 
-                  onClick={onSell}
-                  className="w-full"
-                >
-                  <DollarSign className="w-4 h-4 mr-2" />
-                  Sell for {sellValue.gold} Gold + {sellValue.stones} Stones
-                </Button>
-              )}
+            <div className="flex gap-3 pt-4 border-t">
+              <Button variant="outline" onClick={onClose} className="flex-1">
+                Close
+              </Button>
+              <Button variant="hero" className="flex-1">
+                <Heart className="w-4 h-4" />
+                Date
+              </Button>
             </div>
           </div>
         </Card>
