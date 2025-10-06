@@ -41,9 +41,11 @@ All colors MUST be HSL.
     --gradient-primary: linear-gradient(135deg, hsl(280 80% 65%), hsl(328 85% 60%));
     --gradient-hero: linear-gradient(135deg, hsl(272 62% 6%) 0%, hsl(280 50% 15%) 50%, hsl(328 60% 20%) 100%);
     --gradient-card: linear-gradient(180deg, hsl(272 48% 12%) 0%, hsl(272 48% 8%) 100%);
+    --gradient-anime: linear-gradient(135deg, hsl(328 85% 60%) 0%, hsl(280 80% 65%) 50%, hsl(240 90% 70%) 100%);
     --glow-primary: 0 0 40px hsl(280 80% 65% / 0.4);
     --glow-legendary: 0 0 30px hsl(45 100% 60% / 0.6);
     --glow-epic: 0 0 25px hsl(280 80% 65% / 0.5);
+    --glow-anime: 0 0 50px hsl(328 85% 60% / 0.6), 0 0 20px hsl(280 80% 65% / 0.4);
   }
 }
 
@@ -82,6 +84,14 @@ All colors MUST be HSL.
   .glow-epic {
     box-shadow: var(--glow-epic);
   }
+
+  .glow-anime {
+    box-shadow: var(--glow-anime);
+  }
+  
+  .gradient-anime {
+    background: var(--gradient-anime);
+  }
   
   .animate-shimmer {
     animation: shimmer 2s infinite;
@@ -99,5 +109,16 @@ All colors MUST be HSL.
   @keyframes float {
     0%, 100% { transform: translateY(0px); }
     50% { transform: translateY(-10px); }
+  }
+
+  .anime-card {
+    @apply rounded-2xl border-2 border-primary/30 bg-gradient-to-br from-card via-card to-primary/10;
+    @apply transition-all duration-300 hover:border-primary/60 hover:shadow-lg;
+  }
+
+  .anime-button {
+    @apply relative overflow-hidden;
+    @apply before:absolute before:inset-0 before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent;
+    @apply before:translate-x-[-200%] hover:before:translate-x-[200%] before:transition-transform before:duration-700;
   }
 }

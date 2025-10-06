@@ -84,9 +84,9 @@ const CharacterCard = ({ character, onClick, selected }: CharacterCardProps) => 
   return (
     <Card
       className={cn(
-        "relative overflow-hidden cursor-pointer transition-all duration-300 hover:scale-105",
+        "anime-card relative overflow-hidden cursor-pointer transition-all duration-300 hover:scale-105",
         rarityGlow[character.rarity],
-        selected && "ring-4 ring-primary"
+        selected && "ring-4 ring-primary glow-anime"
       )}
       onClick={onClick}
     >

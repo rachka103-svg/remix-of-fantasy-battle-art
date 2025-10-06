@@ -16,7 +16,10 @@ export type Database = {
     Tables: {
       profiles: {
         Row: {
+          avatar_url: string | null
           created_at: string
+          display_name: string | null
+          favorite_character_id: string | null
           id: string
           settings: Json | null
           updated_at: string
@@ -24,7 +27,10 @@ export type Database = {
           username: string | null
         }
         Insert: {
+          avatar_url?: string | null
           created_at?: string
+          display_name?: string | null
+          favorite_character_id?: string | null
           id?: string
           settings?: Json | null
           updated_at?: string
@@ -32,7 +38,10 @@ export type Database = {
           username?: string | null
         }
         Update: {
+          avatar_url?: string | null
           created_at?: string
+          display_name?: string | null
+          favorite_character_id?: string | null
           id?: string
           settings?: Json | null
           updated_at?: string
