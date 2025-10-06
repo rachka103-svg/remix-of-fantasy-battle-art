@@ -3,6 +3,7 @@ import Navigation from "@/components/Navigation";
 import CharacterCard, { Character } from "@/components/CharacterCard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import summonPortal from "@/assets/summon-portal.jpg";
 import { Sparkles, Gem } from "lucide-react";
 import { toast } from "sonner";
@@ -10,46 +11,73 @@ import { historicalCharacters } from "@/data/historicalCharacters";
 
 const Summon = () => {
   const [summoning, setSummoning] = useState(false);
-  const [summonedCharacter, setSummonedCharacter] = useState<Character | null>(null);
-  const [gems, setGems] = useState(500);
+  const [summonedCharacters, setSummonedCharacters] = useState<Character[]>([]);
+  const [gems, setGems] = useState(1000);
+  const [pityCounter, setPityCounter] = useState(0);
 
-  const performSummon = () => {
-    if (gems < 100) {
+  const getSummonedCharacter = (currentPity: number): Character => {
+    const legendaryChars = historicalCharacters.filter(c => c.rarity === "Legendary");
+    const epicChars = historicalCharacters.filter(c => c.rarity === "Epic");
+    const rareChars = historicalCharacters.filter(c => c.rarity === "Rare");
+    const commonChars = historicalCharacters.filter(c => c.rarity === "Common");
+    
+    // Guaranteed legendary at 50 pity
+    if (currentPity >= 49) {
+      return legendaryChars[Math.floor(Math.random() * legendaryChars.length)];
+    }
+    
+    const random = Math.random();
+    if (random < 0.05) {
+      return legendaryChars[Math.floor(Math.random() * legendaryChars.length)];
+    } else if (random < 0.25) {
+      return epicChars[Math.floor(Math.random() * epicChars.length)];
+    } else if (random < 0.60) {
+      return rareChars[Math.floor(Math.random() * rareChars.length)];
+    } else {
+      return commonChars[Math.floor(Math.random() * commonChars.length)];
+    }
+  };
+
+  const performSummon = (count: number) => {
+    const cost = count === 1 ? 100 : 800;
+    if (gems < cost) {
       toast.error("Not enough gems!");
       return;
     }
 
     setSummoning(true);
-    setGems(prev => prev - 100);
+    setGems(prev => prev - cost);
     
     setTimeout(() => {
-      const random = Math.random();
-      let character: Character;
+      const newCharacters: Character[] = [];
+      let newPity = pityCounter;
       
-      const legendaryChars = historicalCharacters.filter(c => c.rarity === "Legendary");
-      const epicChars = historicalCharacters.filter(c => c.rarity === "Epic");
-      const rareChars = historicalCharacters.filter(c => c.rarity === "Rare");
-      const commonChars = historicalCharacters.filter(c => c.rarity === "Common");
-      
-      if (random < 0.05) {
-        character = legendaryChars[Math.floor(Math.random() * legendaryChars.length)];
-      } else if (random < 0.25) {
-        character = epicChars[Math.floor(Math.random() * epicChars.length)];
-      } else if (random < 0.60) {
-        character = rareChars[Math.floor(Math.random() * rareChars.length)];
-      } else {
-        character = commonChars[Math.floor(Math.random() * commonChars.length)];
+      for (let i = 0; i < count; i++) {
+        const character = getSummonedCharacter(newPity);
+        newCharacters.push(character);
+        
+        if (character.rarity === "Legendary") {
+          newPity = 0;
+        } else {
+          newPity++;
+        }
       }
       
-      setSummonedCharacter(character);
+      setPityCounter(newPity);
+      setSummonedCharacters(newCharacters);
       setSummoning(false);
       
-      toast.success(`Summoned ${character.rarity}: ${character.name}!`);
+      const legendaryCount = newCharacters.filter(c => c.rarity === "Legendary").length;
+      if (legendaryCount > 0) {
+        toast.success(`⭐ Summoned ${legendaryCount} Legendary hero${legendaryCount > 1 ? 'es' : ''}!`);
+      } else {
+        toast.success(`Summoned ${count} hero${count > 1 ? 'es' : ''}!`);
+      }
     }, 2000);
   };
 
   const resetSummon = () => {
-    setSummonedCharacter(null);
+    setSummonedCharacters([]);
   };
 
   return (
@@ -64,9 +92,21 @@ const Summon = () => {
           <p className="text-muted-foreground mb-4">
             Summon powerful heroines from the mystical portal
           </p>
-          <div className="flex items-center justify-center gap-2 text-accent font-bold text-xl">
-            <Gem className="w-6 h-6" />
-            {gems} Gems
+          <div className="flex items-center justify-center gap-4 mb-4">
+            <div className="flex items-center gap-2 text-accent font-bold text-xl">
+              <Gem className="w-6 h-6" />
+              {gems} Gems
+            </div>
+          </div>
+          <div className="max-w-md mx-auto">
+            <div className="flex items-center justify-between text-sm mb-2">
+              <span className="text-muted-foreground">Pity Counter</span>
+              <span className="text-accent font-bold">{pityCounter}/50</span>
+            </div>
+            <Progress value={(pityCounter / 50) * 100} className="h-2" />
+            <p className="text-xs text-muted-foreground text-center mt-1">
+              Guaranteed 5★ Legendary in {50 - pityCounter} summons
+            </p>
           </div>
         </div>
         
@@ -85,10 +125,14 @@ const Summon = () => {
                   </div>
                 )}
                 
-                {summonedCharacter && !summoning && (
-                  <div className="absolute inset-0 flex items-center justify-center p-8 bg-black/70 animate-in fade-in duration-500">
-                    <div className="w-64">
-                      <CharacterCard character={summonedCharacter} />
+                {summonedCharacters.length > 0 && !summoning && (
+                  <div className="absolute inset-0 flex items-center justify-center p-4 bg-black/70 animate-in fade-in duration-500 overflow-auto">
+                    <div className={`grid gap-2 ${summonedCharacters.length > 1 ? 'grid-cols-2 md:grid-cols-3' : ''}`}>
+                      {summonedCharacters.map((char, idx) => (
+                        <div key={idx} className={summonedCharacters.length === 1 ? 'w-64' : 'w-32'}>
+                          <CharacterCard character={char} />
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -97,12 +141,12 @@ const Summon = () => {
           </div>
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {!summonedCharacter ? (
+            {summonedCharacters.length === 0 ? (
               <>
                 <Button
                   variant="hero"
                   size="lg"
-                  onClick={performSummon}
+                  onClick={() => performSummon(1)}
                   disabled={summoning || gems < 100}
                   className="text-lg"
                 >
@@ -112,12 +156,12 @@ const Summon = () => {
                 <Button
                   variant="premium"
                   size="lg"
-                  onClick={performSummon}
-                  disabled={summoning || gems < 100}
+                  onClick={() => performSummon(10)}
+                  disabled={summoning || gems < 800}
                   className="text-lg"
                 >
                   <Gem className="w-5 h-5" />
-                  10x Summon (1000 Gems)
+                  10x Summon (800 Gems)
                 </Button>
               </>
             ) : (
