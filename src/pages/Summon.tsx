@@ -4,38 +4,9 @@ import CharacterCard, { Character } from "@/components/CharacterCard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import summonPortal from "@/assets/summon-portal.jpg";
-import charLegendary1 from "@/assets/char-legendary-1.jpg";
-import charEpic1 from "@/assets/char-epic-1.jpg";
-import charRare1 from "@/assets/char-rare-1.jpg";
 import { Sparkles, Gem } from "lucide-react";
 import { toast } from "sonner";
-
-const summonPool: Character[] = [
-  {
-    id: "1",
-    name: "Valkyrie Queen",
-    rarity: "Legendary",
-    class: "Warrior",
-    power: 9850,
-    image: charLegendary1,
-  },
-  {
-    id: "2",
-    name: "Arcane Mage",
-    rarity: "Epic",
-    class: "Mage",
-    power: 8200,
-    image: charEpic1,
-  },
-  {
-    id: "3",
-    name: "Forest Ranger",
-    rarity: "Rare",
-    class: "Archer",
-    power: 6500,
-    image: charRare1,
-  },
-];
+import { historicalCharacters } from "@/data/historicalCharacters";
 
 const Summon = () => {
   const [summoning, setSummoning] = useState(false);
@@ -55,12 +26,19 @@ const Summon = () => {
       const random = Math.random();
       let character: Character;
       
+      const legendaryChars = historicalCharacters.filter(c => c.rarity === "Legendary");
+      const epicChars = historicalCharacters.filter(c => c.rarity === "Epic");
+      const rareChars = historicalCharacters.filter(c => c.rarity === "Rare");
+      const commonChars = historicalCharacters.filter(c => c.rarity === "Common");
+      
       if (random < 0.05) {
-        character = summonPool[0]; // 5% Legendary
+        character = legendaryChars[Math.floor(Math.random() * legendaryChars.length)];
       } else if (random < 0.25) {
-        character = summonPool[1]; // 20% Epic
+        character = epicChars[Math.floor(Math.random() * epicChars.length)];
+      } else if (random < 0.60) {
+        character = rareChars[Math.floor(Math.random() * rareChars.length)];
       } else {
-        character = summonPool[2]; // 75% Rare
+        character = commonChars[Math.floor(Math.random() * commonChars.length)];
       }
       
       setSummonedCharacter(character);
@@ -167,7 +145,11 @@ const Summon = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-blue-400">Rare (3★)</span>
-                <span className="text-muted-foreground">75%</span>
+                <span className="text-muted-foreground">35%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Common (2★)</span>
+                <span className="text-muted-foreground">40%</span>
               </div>
             </div>
           </Card>

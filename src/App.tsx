@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import Gallery from "./pages/Gallery";
 import Summon from "./pages/Summon";
 import Team from "./pages/Team";
+import Battle from "./pages/Battle";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,6 +23,7 @@ const App = () => (
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/summon" element={<Summon />} />
           <Route path="/team" element={<Team />} />
+          <Route path="/battle" element={<Battle />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

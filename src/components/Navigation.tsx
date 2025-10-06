@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Swords, Users, Sparkles, BookOpen } from "lucide-react";
+import { Swords, Users, Sparkles, BookOpen, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const Navigation = () => {
@@ -10,6 +10,7 @@ const Navigation = () => {
     { to: "/gallery", label: "Gallery", icon: BookOpen },
     { to: "/summon", label: "Summon", icon: Sparkles },
     { to: "/team", label: "Team", icon: Users },
+    { to: "/battle", label: "Battle", icon: Shield },
   ];
 
   return (

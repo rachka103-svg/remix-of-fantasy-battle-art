@@ -2,67 +2,14 @@ import { useState } from "react";
 import Navigation from "@/components/Navigation";
 import CharacterCard, { Character, Rarity } from "@/components/CharacterCard";
 import { Button } from "@/components/ui/button";
-import charLegendary1 from "@/assets/char-legendary-1.jpg";
-import charEpic1 from "@/assets/char-epic-1.jpg";
-import charRare1 from "@/assets/char-rare-1.jpg";
-
-const mockCharacters: Character[] = [
-  {
-    id: "1",
-    name: "Valkyrie Queen",
-    rarity: "Legendary",
-    class: "Warrior",
-    power: 9850,
-    image: charLegendary1,
-  },
-  {
-    id: "2",
-    name: "Arcane Mage",
-    rarity: "Epic",
-    class: "Mage",
-    power: 8200,
-    image: charEpic1,
-  },
-  {
-    id: "3",
-    name: "Forest Ranger",
-    rarity: "Rare",
-    class: "Archer",
-    power: 6500,
-    image: charRare1,
-  },
-  {
-    id: "4",
-    name: "Shadow Assassin",
-    rarity: "Epic",
-    class: "Assassin",
-    power: 8100,
-    image: charEpic1,
-  },
-  {
-    id: "5",
-    name: "Divine Paladin",
-    rarity: "Legendary",
-    class: "Tank",
-    power: 9950,
-    image: charLegendary1,
-  },
-  {
-    id: "6",
-    name: "Storm Caller",
-    rarity: "Rare",
-    class: "Mage",
-    power: 6800,
-    image: charRare1,
-  },
-];
+import { historicalCharacters } from "@/data/historicalCharacters";
 
 const Gallery = () => {
   const [filter, setFilter] = useState<Rarity | "All">("All");
 
   const filteredCharacters = filter === "All"
-    ? mockCharacters
-    : mockCharacters.filter(char => char.rarity === filter);
+    ? historicalCharacters
+    : historicalCharacters.filter(char => char.rarity === filter);
 
   return (
     <div className="min-h-screen pt-16">
