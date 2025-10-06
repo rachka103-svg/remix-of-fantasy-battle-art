@@ -1,1 +1,7 @@
 project_id = "rsdwssmiazgwbqzikwcg"
+
+[functions.generate-campaign]
+verify_jwt = false
+
+[functions.player-guide]
+verify_jwt = false

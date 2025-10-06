@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box, Users } from "lucide-react";
+import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box, Users, Sparkles } from "lucide-react";
 import BattleFormation from "@/components/BattleFormation";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
@@ -17,6 +17,7 @@ import battleBg2 from "@/assets/battle-bg-2.jpg";
 import { calculateOfflineRewards, clearOfflineData, saveOfflineTime } from "@/utils/offlineRewards";
 import { worldBosses } from "@/data/bosses";
 import { Boss, TowerFloor } from "@/types/battle";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Stage {
   id: number;
@@ -30,6 +31,8 @@ interface Stage {
   };
   background: string;
   cleared: boolean;
+  chapterTitle?: string;
+  storyText?: string;
 }
 
 const initialStages: Stage[] = [
@@ -74,6 +77,7 @@ const Battle = () => {
     "Skill Books": 5,
   });
   const [playerTeam, setPlayerTeam] = useState<Character[]>([]);
+  const [isGeneratingStage, setIsGeneratingStage] = useState(false);
 
   // Load saved team
   useEffect(() => {
@@ -139,6 +143,56 @@ const Battle = () => {
       toast.success(`Claimed ${offlineRewards.gems} gems and materials!`);
       clearOfflineData();
       setOfflineRewards(null);
+    }
+  };
+
+  const loadMoreStages = async () => {
+    if (isGeneratingStage) return;
+    
+    setIsGeneratingStage(true);
+    try {
+      const newStageId = stages.length + 1;
+      const { data, error } = await supabase.functions.invoke('generate-campaign', {
+        body: { currentStageCount: newStageId }
+      });
+
+      if (error) throw error;
+
+      if (data?.error) {
+        toast.error(data.error);
+        return;
+      }
+
+      const difficultyMap: { [key: string]: "Easy" | "Normal" | "Hard" | "Expert" | "Nightmare" } = {
+        "Easy": "Easy",
+        "Medium": "Normal",
+        "Hard": "Hard",
+        "Nightmare": "Nightmare",
+      };
+
+      const newStage: Stage = {
+        id: newStageId,
+        name: data.stageName,
+        difficulty: difficultyMap[data.difficulty] || "Normal",
+        enemies: data.enemies,
+        recommendedPower: 5000 + (newStageId - 1) * 2000,
+        rewards: {
+          gems: data.rewards?.gems || 50 + newStageId * 10,
+          exp: data.rewards?.exp || 100 + newStageId * 20,
+        },
+        background: newStageId % 2 === 0 ? battleBg2 : battleBg1,
+        cleared: false,
+        chapterTitle: data.chapterTitle,
+        storyText: data.storyText,
+      };
+
+      setStages(prev => [...prev, newStage]);
+      toast.success(data.chapterTitle ? `New Chapter: ${data.chapterTitle}` : `New stage unlocked: ${data.stageName}`);
+    } catch (error) {
+      console.error('Error generating stage:', error);
+      toast.error('Failed to generate new stage');
+    } finally {
+      setIsGeneratingStage(false);
     }
   };
 
@@ -375,6 +429,17 @@ const Battle = () => {
               </TabsList>
               
               <TabsContent value="campaign" className="mt-6">
+                {stages.slice(-1)[0]?.chapterTitle && (
+                  <Card className="mb-6 anime-card border-primary/50 p-6">
+                    <div className="text-center">
+                      <h3 className="text-2xl font-bold gradient-anime bg-clip-text text-transparent mb-2">
+                        {stages.slice(-1)[0].chapterTitle}
+                      </h3>
+                      <p className="text-muted-foreground">{stages.slice(-1)[0].storyText}</p>
+                    </div>
+                  </Card>
+                )}
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {stages.map((stage) => (
                     <Card 
@@ -415,6 +480,17 @@ const Battle = () => {
                       </div>
                     </Card>
                   ))}
+                </div>
+                
+                <div className="mt-6 text-center">
+                  <Button 
+                    onClick={loadMoreStages} 
+                    disabled={isGeneratingStage}
+                    className="anime-card border-primary/50"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {isGeneratingStage ? "Generating..." : "Generate Next Stage"}
+                  </Button>
                 </div>
               </TabsContent>
               

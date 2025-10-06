@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { Swords, Users, Sparkles, BookOpen, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
+import AIGuideChat from "./AIGuideChat";
 
 const Navigation = () => {
   const location = useLocation();
@@ -24,7 +25,7 @@ const Navigation = () => {
             </h1>
           </div>
           
-          <div className="flex gap-1">
+          <div className="flex gap-1 items-center">
             {links.map((link) => {
               const Icon = link.icon;
               const isActive = location.pathname === link.to;
@@ -45,6 +46,7 @@ const Navigation = () => {
                 </Link>
               );
             })}
+            <AIGuideChat />
           </div>
         </div>
       </div>
