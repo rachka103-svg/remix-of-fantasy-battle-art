@@ -3,6 +3,7 @@ import Navigation from "@/components/Navigation";
 import IdleBattlePanel from "@/components/IdleBattlePanel";
 import { MilestonesPanel } from "@/components/MilestonesPanel";
 import OfflineRewardsModal from "@/components/OfflineRewardsModal";
+import EnemyFormation from "@/components/EnemyFormation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -34,19 +35,20 @@ interface Stage {
   cleared: boolean;
   chapterTitle?: string;
   storyText?: string;
+  enemyTeam?: Character[];
 }
 
 const initialStages: Stage[] = [
-  { id: 1, name: "Mystic Forest", difficulty: "Easy", enemies: 3, recommendedPower: 5000, rewards: { gems: 50, exp: 100 }, background: battleBg1, cleared: false },
-  { id: 2, name: "Ancient Ruins", difficulty: "Easy", enemies: 3, recommendedPower: 7000, rewards: { gems: 60, exp: 120 }, background: battleBg2, cleared: false },
-  { id: 3, name: "Crystal Caverns", difficulty: "Normal", enemies: 4, recommendedPower: 10000, rewards: { gems: 80, exp: 150 }, background: battleBg1, cleared: false },
-  { id: 4, name: "Shadow Temple", difficulty: "Normal", enemies: 4, recommendedPower: 12000, rewards: { gems: 100, exp: 180 }, background: battleBg2, cleared: false },
-  { id: 5, name: "Volcanic Peak", difficulty: "Hard", enemies: 5, recommendedPower: 15000, rewards: { gems: 150, exp: 250 }, background: battleBg1, cleared: false },
-  { id: 6, name: "Frozen Citadel", difficulty: "Hard", enemies: 5, recommendedPower: 18000, rewards: { gems: 180, exp: 300 }, background: battleBg2, cleared: false },
-  { id: 7, name: "Sky Palace", difficulty: "Expert", enemies: 5, recommendedPower: 22000, rewards: { gems: 250, exp: 400 }, background: battleBg1, cleared: false },
-  { id: 8, name: "Abyssal Depths", difficulty: "Expert", enemies: 6, recommendedPower: 26000, rewards: { gems: 300, exp: 500 }, background: battleBg2, cleared: false },
-  { id: 9, name: "Celestial Arena", difficulty: "Nightmare", enemies: 6, recommendedPower: 32000, rewards: { gems: 400, exp: 700 }, background: battleBg1, cleared: false },
-  { id: 10, name: "Void Dimension", difficulty: "Nightmare", enemies: 7, recommendedPower: 40000, rewards: { gems: 500, exp: 1000 }, background: battleBg2, cleared: false },
+  { id: 1, name: "Mystic Forest", difficulty: "Easy", enemies: 3, recommendedPower: 5000, rewards: { gems: 50, exp: 100 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(0, 3) },
+  { id: 2, name: "Ancient Ruins", difficulty: "Easy", enemies: 3, recommendedPower: 7000, rewards: { gems: 60, exp: 120 }, background: battleBg2, cleared: false, enemyTeam: historicalCharacters.slice(3, 6) },
+  { id: 3, name: "Crystal Caverns", difficulty: "Normal", enemies: 4, recommendedPower: 10000, rewards: { gems: 80, exp: 150 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(6, 10) },
+  { id: 4, name: "Shadow Temple", difficulty: "Normal", enemies: 4, recommendedPower: 12000, rewards: { gems: 100, exp: 180 }, background: battleBg2, cleared: false, enemyTeam: historicalCharacters.slice(10, 14) },
+  { id: 5, name: "Volcanic Peak", difficulty: "Hard", enemies: 5, recommendedPower: 15000, rewards: { gems: 150, exp: 250 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(14, 19) },
+  { id: 6, name: "Frozen Citadel", difficulty: "Hard", enemies: 5, recommendedPower: 18000, rewards: { gems: 180, exp: 300 }, background: battleBg2, cleared: false, enemyTeam: historicalCharacters.slice(19, 24) },
+  { id: 7, name: "Sky Palace", difficulty: "Expert", enemies: 5, recommendedPower: 22000, rewards: { gems: 250, exp: 400 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(24, 29) },
+  { id: 8, name: "Abyssal Depths", difficulty: "Expert", enemies: 6, recommendedPower: 26000, rewards: { gems: 300, exp: 500 }, background: battleBg2, cleared: false, enemyTeam: historicalCharacters.slice(29, 35) },
+  { id: 9, name: "Celestial Arena", difficulty: "Nightmare", enemies: 6, recommendedPower: 32000, rewards: { gems: 400, exp: 700 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(35, 41) },
+  { id: 10, name: "Void Dimension", difficulty: "Nightmare", enemies: 7, recommendedPower: 40000, rewards: { gems: 500, exp: 1000 }, background: battleBg2, cleared: false, storyText: "The first great trial approaches. Ancient powers stir in the void, preparing to test the strength of heroes...", enemyTeam: historicalCharacters.slice(41, 48) },
 ];
 
 const difficultyColors = {
@@ -171,11 +173,17 @@ const Battle = () => {
         "Nightmare": "Nightmare",
       };
 
+      // Generate enemy team for the new stage
+      const enemyCount = data.enemies || 3;
+      const availableEnemies = [...historicalCharacters]
+        .sort(() => Math.random() - 0.5)
+        .slice(0, enemyCount);
+
       const newStage: Stage = {
         id: newStageId,
         name: data.stageName,
         difficulty: difficultyMap[data.difficulty] || "Normal",
-        enemies: data.enemies,
+        enemies: enemyCount,
         recommendedPower: 5000 + (newStageId - 1) * 2000,
         rewards: {
           gems: data.rewards?.gems || 50 + newStageId * 10,
@@ -185,6 +193,7 @@ const Battle = () => {
         cleared: false,
         chapterTitle: data.chapterTitle,
         storyText: data.storyText,
+        enemyTeam: availableEnemies,
       };
 
       setStages(prev => [...prev, newStage]);
@@ -334,9 +343,13 @@ const Battle = () => {
                     {battle.enemyHP.toFixed(0)}%
                   </div>
                 </div>
-                <div className="flex justify-center py-8">
-                  <Swords className="w-24 h-24 text-destructive animate-pulse" />
-                </div>
+                {battle.stage?.enemyTeam && battle.stage.enemyTeam.length > 0 ? (
+                  <EnemyFormation enemies={battle.stage.enemyTeam} />
+                ) : (
+                  <div className="flex justify-center py-8">
+                    <Swords className="w-24 h-24 text-destructive animate-pulse" />
+                  </div>
+                )}
               </Card>
             </div>
 
@@ -463,13 +476,33 @@ const Battle = () => {
                       </div>
                       
                       <div className="p-4 space-y-2">
+                        {stage.storyText && (
+                          <p className="text-xs text-muted-foreground italic line-clamp-2">
+                            "{stage.storyText}"
+                          </p>
+                        )}
                         <div className="flex justify-between text-xs">
                           <span className="text-muted-foreground">Stage {stage.id}</span>
-                          <span className="flex items-center gap-1">
-                            <Swords className="w-3 h-3" />
-                            {stage.enemies} Enemies
-                          </span>
+                          <span className="text-muted-foreground">{stage.enemies} Enemies</span>
                         </div>
+                        {stage.enemyTeam && stage.enemyTeam.length > 0 && (
+                          <div className="flex gap-1 -space-x-2">
+                            {stage.enemyTeam.slice(0, 4).map((enemy, idx) => (
+                              <img
+                                key={idx}
+                                src={enemy.image}
+                                alt={enemy.name}
+                                className="w-8 h-8 rounded-full border-2 border-card object-cover"
+                                title={enemy.name}
+                              />
+                            ))}
+                            {stage.enemyTeam.length > 4 && (
+                              <div className="w-8 h-8 rounded-full border-2 border-card bg-muted flex items-center justify-center text-xs">
+                                +{stage.enemyTeam.length - 4}
+                              </div>
+                            )}
+                          </div>
+                        )}
                         <div className="flex justify-between text-xs">
                           <span>
                             <Trophy className="w-3 h-3 inline" /> {stage.rewards.gems}

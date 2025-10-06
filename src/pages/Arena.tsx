@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Swords, Trophy, Target, Shield } from "lucide-react";
 import { Character } from "@/types/character";
 import { BattleCharacter } from "@/types/battle";
-import { performAutoBattle } from "@/utils/battleEngine";
+import { performAutoBattle, convertToBattleCharacter } from "@/utils/battleEngine";
+import { historicalCharacters } from "@/data/historicalCharacters";
 import Navigation from "@/components/Navigation";
 
 const Arena = () => {
@@ -20,7 +21,23 @@ const Arena = () => {
 
   useEffect(() => {
     loadPlayerStats();
+    loadPlayerTeam();
   }, []);
+
+  const loadPlayerTeam = () => {
+    const savedTeam = localStorage.getItem("savedTeam");
+    if (savedTeam) {
+      try {
+        const teamIds = JSON.parse(savedTeam);
+        const team = teamIds.map((id: string) => 
+          historicalCharacters.find(c => c.id === id)
+        ).filter(Boolean) as Character[];
+        setPlayerTeam(team);
+      } catch (e) {
+        console.error("Failed to load team", e);
+      }
+    }
+  };
 
   const loadPlayerStats = async () => {
     try {
@@ -55,36 +72,49 @@ const Arena = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      // Simulate finding an opponent (in real app, this would match with another player)
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Generate bot team with actual characters
+      const botTeamSize = 3;
+      const availableChars = [...historicalCharacters].sort(() => Math.random() - 0.5);
+      const botCharacters = availableChars.slice(0, botTeamSize);
+      
+      // Scale bot stats based on player rating
+      const scaleFactor = 0.8 + (pvpRating / 2000); // Scale between 0.8 and 1.8
+      const opponentTeam: BattleCharacter[] = botCharacters.map(char => {
+        const battleChar = convertToBattleCharacter(char);
+        return {
+          ...battleChar,
+          hp: Math.floor(battleChar.hp * scaleFactor),
+          maxHp: Math.floor(battleChar.maxHp * scaleFactor),
+          attack: Math.floor(battleChar.attack * scaleFactor),
+          defense: Math.floor(battleChar.defense * scaleFactor),
+          speed: Math.floor(battleChar.speed * scaleFactor),
+        };
+      });
 
-      // Generate AI opponent team
-      const opponentTeam: BattleCharacter[] = Array.from({ length: 3 }, (_, i) => ({
-        id: `opponent-${i}`,
-        name: `Opponent ${i + 1}`,
-        role: ["Tank", "Warrior", "Mage"][i],
-        hp: 1000 + (pvpRating / 10),
-        maxHp: 1000 + (pvpRating / 10),
-        attack: 100 + (pvpRating / 20),
-        defense: 50 + (pvpRating / 30),
-        speed: 80 + Math.random() * 40,
-        critRate: 0.2,
-        skillCooldowns: [0, 0],
-      }));
+      // Show opponent team names
+      const opponentNames = botCharacters.map(c => c.name).join(", ");
+      toast({
+        title: "Opponent Found!",
+        description: `Fighting against: ${opponentNames}`,
+      });
 
-      // Simulate battle
-      const playerBattleTeam: BattleCharacter[] = playerTeam.slice(0, 3).map(char => ({
-        id: char.id,
-        name: char.name,
-        role: char.role,
-        hp: char.stats.hp,
-        maxHp: char.stats.hp,
-        attack: char.stats.attack,
-        defense: char.stats.defense,
-        speed: char.stats.speed,
-        critRate: char.stats.critRate,
-        skillCooldowns: [0, 0],
-      }));
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      // Check if player has a team
+      if (playerTeam.length === 0) {
+        toast({
+          title: "No Team",
+          description: "Please set up your team first!",
+          variant: "destructive",
+        });
+        setIsSearching(false);
+        return;
+      }
+
+      // Convert player team
+      const playerBattleTeam: BattleCharacter[] = playerTeam.slice(0, 3).map(char => 
+        convertToBattleCharacter(char)
+      );
 
       const { victory } = performAutoBattle(playerBattleTeam, opponentTeam);
 
