@@ -1,10 +1,11 @@
 import { useState } from "react";
 import Navigation from "@/components/Navigation";
-import CharacterCard, { Character } from "@/components/CharacterCard";
+import CharacterCard from "@/components/CharacterCard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Users, Swords } from "lucide-react";
 import { toast } from "sonner";
+import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
 
 const Team = () => {

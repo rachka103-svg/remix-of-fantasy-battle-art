@@ -3,14 +3,59 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export type Rarity = "Common" | "Rare" | "Epic" | "Legendary";
+export type Role = "Tank" | "Warrior" | "Mage" | "Archer" | "Assassin" | "Support";
+
+export interface Skill {
+  id: string;
+  name: string;
+  description: string;
+  cooldown: number;
+  damage?: number;
+  healing?: number;
+  effect?: string;
+}
+
+export interface Equipment {
+  id: string;
+  name: string;
+  type: "Weapon" | "Armor" | "Accessory";
+  rarity: Rarity;
+  stats: {
+    power?: number;
+    hp?: number;
+    attack?: number;
+    defense?: number;
+    speed?: number;
+    critRate?: number;
+  };
+}
 
 interface Character {
   id: string;
   name: string;
   rarity: Rarity;
   class: string;
+  role: Role;
   power: number;
   image: string;
+  level?: number;
+  maxLevel?: number;
+  experience?: number;
+  skills?: Skill[];
+  equipment?: {
+    weapon?: Equipment;
+    armor?: Equipment;
+    accessory?: Equipment;
+  };
+  stats?: {
+    hp: number;
+    attack: number;
+    defense: number;
+    speed: number;
+    critRate: number;
+  };
+  personality?: string;
+  affection?: number;
 }
 
 interface CharacterCardProps {
@@ -64,6 +109,12 @@ const CharacterCard = ({ character, onClick, selected }: CharacterCardProps) => 
         
         <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/90 to-transparent">
           <h3 className="font-bold text-lg text-white">{character.name}</h3>
+          <div className="flex justify-between items-center text-xs mb-1">
+            <span className="text-muted-foreground">{character.role}</span>
+            {character.level && (
+              <span className="text-accent font-bold">Lv.{character.level}</span>
+            )}
+          </div>
           <div className="flex justify-between items-center text-sm">
             <span className="text-muted-foreground">{character.class}</span>
             <span className="font-bold text-primary">PWR: {character.power}</span>
