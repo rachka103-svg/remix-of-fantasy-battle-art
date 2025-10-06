@@ -1,4 +1,4 @@
-import { Skill, Role } from "@/types/character";
+import { Skill, Role, Rarity } from "@/types/character";
 
 export const skillsByRole: Record<Role, Skill[]> = {
   Tank: [
@@ -33,6 +33,58 @@ export const skillsByRole: Record<Role, Skill[]> = {
   ],
 };
 
-export const getSkillsForRole = (role: Role): Skill[] => {
-  return skillsByRole[role] || [];
+export const getSkillsForRole = (role: Role, rarity: Rarity): Skill[] => {
+  const baseSkills = skillsByRole[role] || [];
+  
+  // Number of skills based on rarity
+  const skillCount = {
+    Common: 1,
+    Rare: 2,
+    Epic: 3,
+    Legendary: 4,
+  }[rarity];
+
+  return baseSkills.slice(0, skillCount);
+};
+
+// Unique abilities for legendary characters
+export const uniqueAbilities: { [key: string]: Skill } = {
+  "joan-of-arc": {
+    id: "divine-guidance",
+    name: "Divine Guidance",
+    description: "Massively boosts all allies' attack and defense for 3 turns",
+    cooldown: 5,
+    effect: "Team ATK +50%, DEF +50%",
+  },
+  "cleopatra": {
+    id: "pharaohs-charm",
+    name: "Pharaoh's Charm",
+    description: "Mesmerizes enemies, reducing their accuracy and damage",
+    cooldown: 4,
+    effect: "All enemies -40% ACC, -30% DMG",
+  },
+  "wu-zetian": {
+    id: "empress-authority",
+    name: "Empress Authority",
+    description: "Commands the battlefield, stunning all enemies",
+    cooldown: 6,
+    damage: 300,
+    effect: "Stun all enemies for 1 turn",
+  },
+  "mulan": {
+    id: "warrior-spirit",
+    name: "Warrior's Spirit",
+    description: "Unleashes a devastating multi-hit combo",
+    cooldown: 4,
+    damage: 250,
+    effect: "Hits 5 times with increasing damage",
+  },
+  "marie-curie": {
+    id: "radiation-burst",
+    name: "Radiation Burst",
+    description: "Deals massive damage and applies poison",
+    cooldown: 5,
+    damage: 280,
+    effect: "Poison: 50 DMG per turn for 3 turns",
+  },
 };

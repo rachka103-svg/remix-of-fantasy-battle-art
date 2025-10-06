@@ -1,5 +1,5 @@
-import { Character, Role } from "@/types/character";
-import { getSkillsForRole } from "./skills";
+import { Character, Role, Rarity, Element } from "@/types/character";
+import { getSkillsForRole, uniqueAbilities } from "./skills";
 import cleopatra from "@/assets/heroes/cleopatra.jpg";
 import joanOfArc from "@/assets/heroes/joan-of-arc.jpg";
 import wuZetian from "@/assets/heroes/wu-zetian.jpg";
@@ -14,10 +14,17 @@ import charLegendary1 from "@/assets/char-legendary-1.jpg";
 import charEpic1 from "@/assets/char-epic-1.jpg";
 import charRare1 from "@/assets/char-rare-1.jpg";
 
+const elements: Element[] = ["Fire", "Water", "Earth", "Wind", "Light", "Dark"];
+
+const getRandomElement = (seed: string): Element => {
+  const hash = seed.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  return elements[hash % elements.length];
+};
+
 const createCharacter = (
   id: string, 
   name: string, 
-  rarity: "Common" | "Rare" | "Epic" | "Legendary", 
+  rarity: Rarity, 
   className: string, 
   role: Role, 
   basePower: number, 
@@ -31,18 +38,23 @@ const createCharacter = (
     Legendary: { hp: 2500, attack: 250, defense: 180, speed: 120, critRate: 25 },
   };
 
+  const element = getRandomElement(id + name);
+  const uniqueAbility = uniqueAbilities[id];
+
   return {
     id,
     name,
     rarity,
     class: className,
     role,
+    element,
     power: basePower,
     image,
     level: 1,
     maxLevel: rarity === "Legendary" ? 100 : rarity === "Epic" ? 80 : rarity === "Rare" ? 60 : 40,
     experience: 0,
-    skills: getSkillsForRole(role),
+    skills: getSkillsForRole(role, rarity),
+    uniqueAbility,
     equipment: {},
     stats: baseStats[rarity],
     personality,

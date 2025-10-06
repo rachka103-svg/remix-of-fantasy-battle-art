@@ -1,10 +1,19 @@
-import { Star, Heart, Shield, Swords, Zap, TrendingUp, Plus } from "lucide-react";
+import { Star, Heart, Shield, Swords, Zap, TrendingUp, Plus, Flame, Droplet, Mountain, Wind, Sun, Moon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Character } from "@/types/character";
+import { Character, Element } from "@/types/character";
 import { cn } from "@/lib/utils";
+
+const elementIcons = {
+  Fire: Flame,
+  Water: Droplet,
+  Earth: Mountain,
+  Wind: Wind,
+  Light: Sun,
+  Dark: Moon,
+};
 
 interface CharacterDetailProps {
   character: Character;
@@ -55,6 +64,13 @@ const CharacterDetail = ({ character, onLevelUp, onEquip, onClose }: CharacterDe
                 <Badge variant="secondary">{character.role}</Badge>
                 <Badge variant="outline" className="bg-black/50 text-white border-white/30">{character.class}</Badge>
                 <Badge variant="outline" className="bg-black/50 text-white border-white/30">Lv.{character.level}</Badge>
+                <Badge variant="outline" className="bg-black/50 text-white border-white/30 flex items-center gap-1">
+                  {(() => {
+                    const ElementIcon = elementIcons[character.element];
+                    return <ElementIcon className="w-3 h-3" />;
+                  })()}
+                  {character.element}
+                </Badge>
               </div>
             </div>
           </div>
@@ -102,6 +118,25 @@ const CharacterDetail = ({ character, onLevelUp, onEquip, onClose }: CharacterDe
                 Skills
               </h3>
               <div className="grid gap-3">
+                {character.uniqueAbility && (
+                  <Card className="p-4 bg-gradient-to-r from-amber-500/20 to-yellow-500/20 border-amber-500/50">
+                    <div className="flex justify-between items-start mb-2">
+                      <div className="flex items-center gap-2">
+                        <Zap className="w-4 h-4 text-amber-400" />
+                        <h4 className="font-bold text-amber-400">{character.uniqueAbility.name}</h4>
+                        <Badge variant="outline" className="bg-amber-500/20 border-amber-500 text-xs">UNIQUE</Badge>
+                      </div>
+                      <Badge variant="outline">CD: {character.uniqueAbility.cooldown}</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{character.uniqueAbility.description}</p>
+                    {character.uniqueAbility.damage && (
+                      <p className="text-sm text-red-400 mt-1">Damage: {character.uniqueAbility.damage}</p>
+                    )}
+                    {character.uniqueAbility.effect && (
+                      <p className="text-sm text-primary mt-1">Effect: {character.uniqueAbility.effect}</p>
+                    )}
+                  </Card>
+                )}
                 {character.skills.map((skill) => (
                   <Card key={skill.id} className="p-4 bg-secondary/50">
                     <div className="flex justify-between items-start mb-2">

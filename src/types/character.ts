@@ -1,5 +1,6 @@
 export type Rarity = "Common" | "Rare" | "Epic" | "Legendary";
 export type Role = "Tank" | "Warrior" | "Mage" | "Archer" | "Assassin" | "Support";
+export type Element = "Fire" | "Water" | "Earth" | "Wind" | "Light" | "Dark";
 
 export interface Skill {
   id: string;
@@ -32,12 +33,14 @@ export interface Character {
   rarity: Rarity;
   class: string;
   role: Role;
+  element: Element;
   power: number;
   image: string;
   level: number;
   maxLevel: number;
   experience: number;
   skills: Skill[];
+  uniqueAbility?: Skill;
   equipment: {
     weapon?: Equipment;
     armor?: Equipment;

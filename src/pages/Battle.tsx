@@ -7,7 +7,10 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box } from "lucide-react";
+import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box, Users } from "lucide-react";
+import BattleFormation from "@/components/BattleFormation";
+import { Character } from "@/types/character";
+import { historicalCharacters } from "@/data/historicalCharacters";
 import { toast } from "sonner";
 import battleBg1 from "@/assets/battle-bg-1.jpg";
 import battleBg2 from "@/assets/battle-bg-2.jpg";
@@ -70,6 +73,23 @@ const Battle = () => {
     "Enhancement Stones": 10,
     "Skill Books": 5,
   });
+  const [playerTeam, setPlayerTeam] = useState<Character[]>([]);
+
+  // Load saved team
+  useEffect(() => {
+    const savedTeam = localStorage.getItem("savedTeam");
+    if (savedTeam) {
+      try {
+        const teamIds = JSON.parse(savedTeam);
+        const team = teamIds.map((id: string) => 
+          historicalCharacters.find(c => c.id === id)
+        ).filter(Boolean) as Character[];
+        setPlayerTeam(team);
+      } catch (e) {
+        console.error("Failed to load team", e);
+      }
+    }
+  }, []);
   
   const [battle, setBattle] = useState<BattleState>({
     active: false,
@@ -229,34 +249,38 @@ const Battle = () => {
             </div>
 
             {/* Battle Arena */}
-            <div className="grid grid-cols-2 gap-8 mb-8 max-w-4xl mx-auto">
+            <div className="grid grid-cols-2 gap-8 mb-8 max-w-6xl mx-auto">
               {/* Player Side */}
-              <Card className="p-6 gradient-card">
-                <div className="text-center mb-4">
-                  <h3 className="text-xl font-bold text-primary mb-2">Your Team</h3>
-                  <Progress value={battle.playerHP} className="h-4 mb-2" />
-                  <div className="flex items-center justify-center gap-2 text-lg font-bold">
-                    <Heart className="w-5 h-5 text-red-500" />
+              <Card className="p-4 gradient-card">
+                <div className="text-center mb-3">
+                  <h3 className="text-lg font-bold text-primary mb-2">Your Team</h3>
+                  <Progress value={battle.playerHP} className="h-3 mb-2" />
+                  <div className="flex items-center justify-center gap-2 font-bold">
+                    <Heart className="w-4 h-4 text-red-500" />
                     {battle.playerHP.toFixed(0)}%
                   </div>
                 </div>
-                <div className="flex justify-center">
-                  <Shield className="w-32 h-32 text-primary animate-pulse" />
-                </div>
+                {playerTeam.length > 0 ? (
+                  <BattleFormation team={playerTeam} />
+                ) : (
+                  <div className="flex justify-center py-8">
+                    <Users className="w-16 h-16 text-muted-foreground/50" />
+                  </div>
+                )}
               </Card>
 
               {/* Enemy Side */}
-              <Card className="p-6 gradient-card">
-                <div className="text-center mb-4">
-                  <h3 className="text-xl font-bold text-destructive mb-2">Enemy</h3>
-                  <Progress value={battle.enemyHP} className="h-4 mb-2" />
-                  <div className="flex items-center justify-center gap-2 text-lg font-bold">
-                    <Heart className="w-5 h-5 text-red-500" />
+              <Card className="p-4 gradient-card">
+                <div className="text-center mb-3">
+                  <h3 className="text-lg font-bold text-destructive mb-2">Enemy Forces</h3>
+                  <Progress value={battle.enemyHP} className="h-3 mb-2" />
+                  <div className="flex items-center justify-center gap-2 font-bold">
+                    <Heart className="w-4 h-4 text-red-500" />
                     {battle.enemyHP.toFixed(0)}%
                   </div>
                 </div>
-                <div className="flex justify-center">
-                  <Swords className="w-32 h-32 text-destructive animate-pulse" />
+                <div className="flex justify-center py-8">
+                  <Swords className="w-24 h-24 text-destructive animate-pulse" />
                 </div>
               </Card>
             </div>
