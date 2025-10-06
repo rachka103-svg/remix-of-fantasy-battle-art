@@ -13,6 +13,8 @@ import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box
 import BattleFormation from "@/components/BattleFormation";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
+import { convertToBattleCharacter } from "@/utils/battleEngine";
+import { performTurnBasedBattle } from "@/utils/turnBasedBattle";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import { toast } from "sonner";
 import battleBg1 from "@/assets/battle-bg-1.jpg";

@@ -1,7 +1,7 @@
 import { BattleCharacter, BattleLog } from "@/types/battle";
 import { Character } from "@/types/character";
 
-export const convertToBattleCharacter = (character: Character): BattleCharacter => ({
+export const convertToBattleCharacter = (character: Character, position: number = 0): BattleCharacter => ({
   id: character.id,
   name: character.name,
   role: character.role,
@@ -12,6 +12,8 @@ export const convertToBattleCharacter = (character: Character): BattleCharacter 
   speed: character.stats.speed + (character.equipment.armor?.stats.speed || 0),
   critRate: character.stats.critRate + (character.equipment.weapon?.stats.critRate || 0),
   skillCooldowns: character.skills.map(() => 0),
+  buffs: [],
+  position,
 });
 
 export const calculateDamage = (
@@ -153,7 +155,9 @@ export const generateEnemyTeam = (
     defense: Math.floor(baseDefense * difficultyMultiplier),
     speed: Math.floor(baseSpeed * difficultyMultiplier),
     critRate: 10,
-    skillCooldowns: [0, 4, 5, 6], // Enemies also have skills
+    skillCooldowns: [0, 4, 5, 6],
+    buffs: [],
+    position: i < 3 ? i : i, // First 3 in front, rest in back
   }));
 };
 
@@ -161,7 +165,7 @@ export const generateBoss = (
   stage: number,
   name: string = "Boss"
 ): BattleCharacter => {
-  const bossMultiplier = 5; // Boss is 5x stronger
+  const bossMultiplier = 5;
   const baseHp = (500 + stage * 100) * bossMultiplier;
   const baseAttack = (50 + stage * 10) * bossMultiplier;
   const baseDefense = (40 + stage * 8) * bossMultiplier;
@@ -177,6 +181,8 @@ export const generateBoss = (
     defense: Math.floor(baseDefense),
     speed: Math.floor(baseSpeed),
     critRate: 20,
-    skillCooldowns: [0, 3, 4, 5], // Boss has powerful skills
+    skillCooldowns: [0, 3, 4, 5],
+    buffs: [],
+    position: 1, // Center front position
   };
 };

@@ -1,3 +1,9 @@
+export interface BuffEffect {
+  type: "attack" | "defense" | "speed" | "critRate";
+  value: number;
+  duration: number;
+}
+
 export interface BattleCharacter {
   id: string;
   name: string;
@@ -9,6 +15,8 @@ export interface BattleCharacter {
   speed: number;
   critRate: number;
   skillCooldowns: number[];
+  buffs: BuffEffect[];
+  position: number; // 0-2 for front, 3-5 for back
 }
 
 export interface BattleLog {
