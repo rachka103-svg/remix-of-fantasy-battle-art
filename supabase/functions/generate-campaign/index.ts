@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { currentStageCount } = await req.json();
+    const { currentStageCount, isBossStage } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     
     if (!LOVABLE_API_KEY) {
@@ -21,36 +21,37 @@ serve(async (req) => {
     const storyArc = Math.floor(currentStageCount / 10);
     const isStoryStage = currentStageCount % 10 === 0;
 
-    const prompt = isStoryStage
-      ? `Create an epic story chapter for stage ${currentStageCount} of an anime-style card battle RPG featuring legendary women from history and mythology.
+    const prompt = isStoryStage || isBossStage
+      ? `Create an EPIC BOSS BATTLE chapter for stage ${currentStageCount} of an auto-idle anime card battle collection RPG featuring legendary women from history and mythology.
       
-      This is story arc ${storyArc}. Each arc should have an overarching narrative.
+      This is the climactic BOSS STAGE for story arc ${storyArc}. The boss should be a single, incredibly powerful legendary woman.
       
-      Arc themes:
-      - Arc 0: The awakening of ancient powers
-      - Arc 1: Trials of the elemental realms
-      - Arc 2: The shadow wars begin
-      - Arc 3: Confrontation with chaos
-      - Arc 4+: The final convergence
+      Arc themes and bosses:
+      - Arc 0: The awakening of ancient powers - Boss: Primordial Goddess
+      - Arc 1: Trials of the elemental realms - Boss: Elemental Queen
+      - Arc 2: The shadow wars begin - Boss: Shadow Empress
+      - Arc 3: Confrontation with chaos - Boss: Chaos Sovereign
+      - Arc 4+: The final convergence - Boss: Supreme Deity
       
       Return JSON with:
-      - chapterTitle: An epic chapter title (e.g., "The Awakening of Primordial Forces")
-      - storyText: Engaging narrative (3-4 sentences) describing the lore, stakes, and what enemies await
-      - stageName: The stage location name
-      - difficulty: Easy/Medium/Hard/Nightmare (scale with stage number)
-      - enemies: Number of enemies (3-7, scale with difficulty)
-      - enemyLore: Brief description of who the enemy forces are (e.g., "Corrupted guardians of the ancient temple")
-      - rewards: {gems: number, exp: number, materials: string array}`
-      : `Create stage ${currentStageCount} for an anime card battle RPG.
+      - chapterTitle: An EPIC boss battle title (e.g., "Confrontation with the Primordial Goddess")
+      - storyText: Dramatic narrative (3-4 sentences) building up the epic boss encounter
+      - stageName: Boss arena name (e.g., "Throne of Eternity")
+      - difficulty: Nightmare (always for boss)
+      - enemies: 1 (single boss)
+      - enemyLore: Epic description of the boss and why she's powerful (2-3 sentences)
+      - bossName: Name of the legendary boss character
+      - rewards: {gems: ${500 + currentStageCount * 50}, exp: ${1000 + currentStageCount * 100}, materials: string array}`
+      : `Create stage ${currentStageCount} for an auto-idle anime card battle collection RPG.
       
-      The stage should feel progressively harder and include brief lore about the enemy forces you'll face.
+      Characters fight automatically using their skills. Make it progressively harder with engaging enemy lore.
       
       Return JSON with:
       - stageName: Location name
-      - difficulty: Easy/Medium/Hard/Nightmare
+      - difficulty: Easy/Medium/Hard/Nightmare (scale with stage number)
       - enemies: Number (3-7)
-      - enemyLore: Who are you fighting? (1 sentence)
-      - rewards: {gems: number, exp: number, materials: string array}`;
+      - enemyLore: Who are you fighting? (1 sentence, make it interesting)
+      - rewards: {gems: ${50 + currentStageCount * 10}, exp: ${100 + currentStageCount * 20}, materials: string array}`;
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',

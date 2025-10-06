@@ -54,30 +54,69 @@ export const performAutoBattle = (
       const targets = attacker.isPlayer ? aliveEnemy : alivePlayer;
       if (targets.length === 0) break;
       
-      // Select random target
-      const target = targets[Math.floor(Math.random() * targets.length)];
+      // Reduce skill cooldowns
+      attacker.skillCooldowns = attacker.skillCooldowns.map(cd => Math.max(0, cd - 1));
       
-      // Basic attack
-      const { damage, critical } = calculateDamage(attacker, target);
-      target.hp = Math.max(0, target.hp - damage);
+      // Check if any skill is available (cooldown = 0)
+      const availableSkillIndex = attacker.skillCooldowns.findIndex(cd => cd === 0);
       
-      logs.push({
-        turn,
-        attacker: attacker.name,
-        defender: target.name,
-        damage,
-        action: "Attack",
-        critical,
-      });
-      
-      if (target.hp <= 0) {
+      if (availableSkillIndex !== -1 && Math.random() > 0.3) {
+        // Use skill (70% chance when available)
+        const skillMultipliers = [2.0, 2.5, 3.0, 3.5]; // Based on skill power
+        const skillCooldowns = [3, 4, 5, 6];
+        const skillNames = ["Strike", "Power Attack", "Ultimate Strike", "Devastating Blow"];
+        
+        const multiplier = skillMultipliers[availableSkillIndex] || 2.0;
+        const target = targets[Math.floor(Math.random() * targets.length)];
+        
+        const { damage, critical } = calculateDamage(attacker, target, multiplier);
+        target.hp = Math.max(0, target.hp - damage);
+        
+        // Reset cooldown
+        attacker.skillCooldowns[availableSkillIndex] = skillCooldowns[availableSkillIndex] || 3;
+        
         logs.push({
           turn,
-          attacker: target.name,
-          defender: "",
-          damage: 0,
-          action: "Defeated",
+          attacker: attacker.name,
+          defender: target.name,
+          damage,
+          action: `Skill: ${skillNames[availableSkillIndex]}`,
+          critical,
         });
+        
+        if (target.hp <= 0) {
+          logs.push({
+            turn,
+            attacker: target.name,
+            defender: "",
+            damage: 0,
+            action: "Defeated",
+          });
+        }
+      } else {
+        // Basic attack
+        const target = targets[Math.floor(Math.random() * targets.length)];
+        const { damage, critical } = calculateDamage(attacker, target);
+        target.hp = Math.max(0, target.hp - damage);
+        
+        logs.push({
+          turn,
+          attacker: attacker.name,
+          defender: target.name,
+          damage,
+          action: "Attack",
+          critical,
+        });
+        
+        if (target.hp <= 0) {
+          logs.push({
+            turn,
+            attacker: target.name,
+            defender: "",
+            damage: 0,
+            action: "Defeated",
+          });
+        }
       }
     }
     
@@ -114,6 +153,30 @@ export const generateEnemyTeam = (
     defense: Math.floor(baseDefense * difficultyMultiplier),
     speed: Math.floor(baseSpeed * difficultyMultiplier),
     critRate: 10,
-    skillCooldowns: [],
+    skillCooldowns: [0, 4, 5, 6], // Enemies also have skills
   }));
+};
+
+export const generateBoss = (
+  stage: number,
+  name: string = "Boss"
+): BattleCharacter => {
+  const bossMultiplier = 5; // Boss is 5x stronger
+  const baseHp = (500 + stage * 100) * bossMultiplier;
+  const baseAttack = (50 + stage * 10) * bossMultiplier;
+  const baseDefense = (40 + stage * 8) * bossMultiplier;
+  const baseSpeed = 60 + stage * 5;
+  
+  return {
+    id: `boss_${stage}`,
+    name: name,
+    role: "Warrior",
+    hp: Math.floor(baseHp),
+    maxHp: Math.floor(baseHp),
+    attack: Math.floor(baseAttack),
+    defense: Math.floor(baseDefense),
+    speed: Math.floor(baseSpeed),
+    critRate: 20,
+    skillCooldowns: [0, 3, 4, 5], // Boss has powerful skills
+  };
 };

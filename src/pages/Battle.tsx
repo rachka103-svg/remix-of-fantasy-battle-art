@@ -36,6 +36,7 @@ interface Stage {
   chapterTitle?: string;
   storyText?: string;
   enemyTeam?: Character[];
+  isBoss?: boolean;
 }
 
 const initialStages: Stage[] = [
@@ -155,8 +156,10 @@ const Battle = () => {
     setIsGeneratingStage(true);
     try {
       const newStageId = stages.length + 1;
+      const isBossStage = newStageId % 10 === 0;
+      
       const { data, error } = await supabase.functions.invoke('generate-campaign', {
-        body: { currentStageCount: newStageId }
+        body: { currentStageCount: newStageId, isBossStage }
       });
 
       if (error) throw error;
@@ -174,30 +177,46 @@ const Battle = () => {
       };
 
       // Generate enemy team for the new stage
-      const enemyCount = data.enemies || 3;
-      const availableEnemies = [...historicalCharacters]
-        .sort(() => Math.random() - 0.5)
-        .slice(0, enemyCount);
+      let enemyCount: number;
+      let availableEnemies: Character[];
+      
+      if (isBossStage) {
+        enemyCount = 1;
+        // Select legendary characters for boss
+        const legendaryChars = historicalCharacters.filter(c => c.rarity === "Legendary");
+        availableEnemies = legendaryChars.length > 0 
+          ? [legendaryChars[Math.floor(Math.random() * legendaryChars.length)]]
+          : [historicalCharacters[Math.floor(Math.random() * historicalCharacters.length)]];
+      } else {
+        enemyCount = data.enemies || 3;
+        availableEnemies = [...historicalCharacters]
+          .sort(() => Math.random() - 0.5)
+          .slice(0, enemyCount);
+      }
 
       const newStage: Stage = {
         id: newStageId,
         name: data.stageName,
-        difficulty: difficultyMap[data.difficulty] || "Normal",
+        difficulty: difficultyMap[data.difficulty] || (isBossStage ? "Nightmare" : "Normal"),
         enemies: enemyCount,
         recommendedPower: 5000 + (newStageId - 1) * 2000,
         rewards: {
-          gems: data.rewards?.gems || 50 + newStageId * 10,
-          exp: data.rewards?.exp || 100 + newStageId * 20,
+          gems: data.rewards?.gems || (isBossStage ? 500 + newStageId * 50 : 50 + newStageId * 10),
+          exp: data.rewards?.exp || (isBossStage ? 1000 + newStageId * 100 : 100 + newStageId * 20),
         },
         background: newStageId % 2 === 0 ? battleBg2 : battleBg1,
         cleared: false,
         chapterTitle: data.chapterTitle,
         storyText: data.storyText,
         enemyTeam: availableEnemies,
+        isBoss: isBossStage,
       };
 
       setStages(prev => [...prev, newStage]);
-      toast.success(data.chapterTitle ? `New Chapter: ${data.chapterTitle}` : `New stage unlocked: ${data.stageName}`);
+      toast.success(isBossStage 
+        ? `🔥 BOSS STAGE UNLOCKED: ${data.chapterTitle || data.stageName}!` 
+        : (data.chapterTitle ? `New Chapter: ${data.chapterTitle}` : `New stage unlocked: ${data.stageName}`)
+      );
     } catch (error) {
       console.error('Error generating stage:', error);
       toast.error('Failed to generate new stage');
@@ -458,7 +477,11 @@ const Battle = () => {
                   {stages.map((stage) => (
                     <Card 
                       key={stage.id} 
-                      className="overflow-hidden hover:scale-105 transition-transform cursor-pointer gradient-card"
+                      className={`overflow-hidden hover:scale-105 transition-transform cursor-pointer ${
+                        stage.isBoss 
+                          ? "border-4 border-destructive bg-gradient-to-br from-destructive/20 to-background animate-pulse" 
+                          : "gradient-card"
+                      }`}
                       onClick={() => startBattle(stage)}
                     >
                       <div 
@@ -467,11 +490,16 @@ const Battle = () => {
                       >
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                         <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
-                          <h3 className="font-bold text-white">{stage.name}</h3>
+                          <h3 className={`font-bold ${stage.isBoss ? 'text-destructive text-lg' : 'text-white'}`}>
+                            {stage.isBoss && "👑 "}{stage.name}
+                          </h3>
                           {stage.cleared && <Badge variant="secondary">✓ Cleared</Badge>}
-                          <Badge className={difficultyColors[stage.difficulty]}>
-                            {stage.difficulty}
-                          </Badge>
+                          {stage.isBoss && !stage.cleared && <Badge variant="destructive" className="animate-pulse">BOSS</Badge>}
+                          {!stage.isBoss && (
+                            <Badge className={difficultyColors[stage.difficulty]}>
+                              {stage.difficulty}
+                            </Badge>
+                          )}
                         </div>
                       </div>
                       
@@ -483,20 +511,22 @@ const Battle = () => {
                         )}
                         <div className="flex justify-between text-xs">
                           <span className="text-muted-foreground">Stage {stage.id}</span>
-                          <span className="text-muted-foreground">{stage.enemies} Enemies</span>
+                          <span className={stage.isBoss ? "text-destructive font-bold" : "text-muted-foreground"}>
+                            {stage.isBoss ? "BOSS BATTLE" : `${stage.enemies} Enemies`}
+                          </span>
                         </div>
                         {stage.enemyTeam && stage.enemyTeam.length > 0 && (
-                          <div className="flex gap-1 -space-x-2">
+                          <div className={`flex gap-1 ${stage.isBoss ? 'justify-center' : '-space-x-2'}`}>
                             {stage.enemyTeam.slice(0, 4).map((enemy, idx) => (
                               <img
                                 key={idx}
                                 src={enemy.image}
                                 alt={enemy.name}
-                                className="w-8 h-8 rounded-full border-2 border-card object-cover"
+                                className={`${stage.isBoss ? 'w-16 h-16 border-4 shadow-lg shadow-destructive/50' : 'w-8 h-8 border-2'} rounded-full border-destructive object-cover`}
                                 title={enemy.name}
                               />
                             ))}
-                            {stage.enemyTeam.length > 4 && (
+                            {stage.enemyTeam.length > 4 && !stage.isBoss && (
                               <div className="w-8 h-8 rounded-full border-2 border-card bg-muted flex items-center justify-center text-xs">
                                 +{stage.enemyTeam.length - 4}
                               </div>
@@ -504,10 +534,10 @@ const Battle = () => {
                           </div>
                         )}
                         <div className="flex justify-between text-xs">
-                          <span>
+                          <span className={stage.isBoss ? "text-accent font-bold" : ""}>
                             <Trophy className="w-3 h-3 inline" /> {stage.rewards.gems}
                           </span>
-                          <span>
+                          <span className={stage.isBoss ? "text-accent font-bold" : ""}>
                             <Star className="w-3 h-3 inline" /> {stage.rewards.exp}
                           </span>
                         </div>
