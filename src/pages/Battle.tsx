@@ -1,13 +1,19 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navigation from "@/components/Navigation";
+import IdleBattlePanel from "@/components/IdleBattlePanel";
+import OfflineRewardsModal from "@/components/OfflineRewardsModal";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Swords, Shield, Zap, Heart, Trophy, Star } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box } from "lucide-react";
 import { toast } from "sonner";
 import battleBg1 from "@/assets/battle-bg-1.jpg";
 import battleBg2 from "@/assets/battle-bg-2.jpg";
+import { calculateOfflineRewards, clearOfflineData, saveOfflineTime } from "@/utils/offlineRewards";
+import { worldBosses } from "@/data/bosses";
+import { Boss, TowerFloor } from "@/types/battle";
 
 interface Stage {
   id: number;
@@ -20,19 +26,20 @@ interface Stage {
     exp: number;
   };
   background: string;
+  cleared: boolean;
 }
 
-const stages: Stage[] = [
-  { id: 1, name: "Mystic Forest", difficulty: "Easy", enemies: 3, recommendedPower: 5000, rewards: { gems: 50, exp: 100 }, background: battleBg1 },
-  { id: 2, name: "Ancient Ruins", difficulty: "Easy", enemies: 3, recommendedPower: 7000, rewards: { gems: 60, exp: 120 }, background: battleBg2 },
-  { id: 3, name: "Crystal Caverns", difficulty: "Normal", enemies: 4, recommendedPower: 10000, rewards: { gems: 80, exp: 150 }, background: battleBg1 },
-  { id: 4, name: "Shadow Temple", difficulty: "Normal", enemies: 4, recommendedPower: 12000, rewards: { gems: 100, exp: 180 }, background: battleBg2 },
-  { id: 5, name: "Volcanic Peak", difficulty: "Hard", enemies: 5, recommendedPower: 15000, rewards: { gems: 150, exp: 250 }, background: battleBg1 },
-  { id: 6, name: "Frozen Citadel", difficulty: "Hard", enemies: 5, recommendedPower: 18000, rewards: { gems: 180, exp: 300 }, background: battleBg2 },
-  { id: 7, name: "Sky Palace", difficulty: "Expert", enemies: 5, recommendedPower: 22000, rewards: { gems: 250, exp: 400 }, background: battleBg1 },
-  { id: 8, name: "Abyssal Depths", difficulty: "Expert", enemies: 6, recommendedPower: 26000, rewards: { gems: 300, exp: 500 }, background: battleBg2 },
-  { id: 9, name: "Celestial Arena", difficulty: "Nightmare", enemies: 6, recommendedPower: 32000, rewards: { gems: 400, exp: 700 }, background: battleBg1 },
-  { id: 10, name: "Void Dimension", difficulty: "Nightmare", enemies: 7, recommendedPower: 40000, rewards: { gems: 500, exp: 1000 }, background: battleBg2 },
+const initialStages: Stage[] = [
+  { id: 1, name: "Mystic Forest", difficulty: "Easy", enemies: 3, recommendedPower: 5000, rewards: { gems: 50, exp: 100 }, background: battleBg1, cleared: false },
+  { id: 2, name: "Ancient Ruins", difficulty: "Easy", enemies: 3, recommendedPower: 7000, rewards: { gems: 60, exp: 120 }, background: battleBg2, cleared: false },
+  { id: 3, name: "Crystal Caverns", difficulty: "Normal", enemies: 4, recommendedPower: 10000, rewards: { gems: 80, exp: 150 }, background: battleBg1, cleared: false },
+  { id: 4, name: "Shadow Temple", difficulty: "Normal", enemies: 4, recommendedPower: 12000, rewards: { gems: 100, exp: 180 }, background: battleBg2, cleared: false },
+  { id: 5, name: "Volcanic Peak", difficulty: "Hard", enemies: 5, recommendedPower: 15000, rewards: { gems: 150, exp: 250 }, background: battleBg1, cleared: false },
+  { id: 6, name: "Frozen Citadel", difficulty: "Hard", enemies: 5, recommendedPower: 18000, rewards: { gems: 180, exp: 300 }, background: battleBg2, cleared: false },
+  { id: 7, name: "Sky Palace", difficulty: "Expert", enemies: 5, recommendedPower: 22000, rewards: { gems: 250, exp: 400 }, background: battleBg1, cleared: false },
+  { id: 8, name: "Abyssal Depths", difficulty: "Expert", enemies: 6, recommendedPower: 26000, rewards: { gems: 300, exp: 500 }, background: battleBg2, cleared: false },
+  { id: 9, name: "Celestial Arena", difficulty: "Nightmare", enemies: 6, recommendedPower: 32000, rewards: { gems: 400, exp: 700 }, background: battleBg1, cleared: false },
+  { id: 10, name: "Void Dimension", difficulty: "Nightmare", enemies: 7, recommendedPower: 40000, rewards: { gems: 500, exp: 1000 }, background: battleBg2, cleared: false },
 ];
 
 const difficultyColors = {
@@ -53,7 +60,17 @@ interface BattleState {
 }
 
 const Battle = () => {
+  const [stages, setStages] = useState<Stage[]>(initialStages);
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
+  const [offlineRewards, setOfflineRewards] = useState<any>(null);
+  const [currentStageProgress, setCurrentStageProgress] = useState(1);
+  const [gems, setGems] = useState(500);
+  const [materials, setMaterials] = useState<{ [key: string]: number }>({
+    "Gold Coins": 1000,
+    "Enhancement Stones": 10,
+    "Skill Books": 5,
+  });
+  
   const [battle, setBattle] = useState<BattleState>({
     active: false,
     stage: null,
@@ -62,6 +79,58 @@ const Battle = () => {
     turn: 1,
     log: [],
   });
+
+  // Tower state
+  const [towerFloors, setTowerFloors] = useState<TowerFloor[]>(
+    Array.from({ length: 100 }, (_, i) => ({
+      floor: i + 1,
+      enemies: Math.min(3 + Math.floor(i / 10), 7),
+      difficulty: 1 + i * 0.1,
+      rewards: {
+        gems: 50 + i * 10,
+        exp: 100 + i * 20,
+      },
+      cleared: false,
+    }))
+  );
+
+  // Check for offline rewards on mount
+  useEffect(() => {
+    const rewards = calculateOfflineRewards(currentStageProgress);
+    if (rewards) {
+      setOfflineRewards(rewards);
+    }
+    
+    // Save time when component unmounts
+    return () => {
+      saveOfflineTime();
+    };
+  }, []);
+
+  const handleClaimOfflineRewards = () => {
+    if (offlineRewards) {
+      setGems((prev) => prev + offlineRewards.gems);
+      Object.entries(offlineRewards.materials).forEach(([material, amount]) => {
+        setMaterials((prev) => ({
+          ...prev,
+          [material]: (prev[material] || 0) + (amount as number),
+        }));
+      });
+      toast.success(`Claimed ${offlineRewards.gems} gems and materials!`);
+      clearOfflineData();
+      setOfflineRewards(null);
+    }
+  };
+
+  const handleIdleRewards = (gemsEarned: number, expEarned: number, materialsEarned: any) => {
+    setGems((prev) => prev + gemsEarned);
+    Object.entries(materialsEarned).forEach(([material, amount]) => {
+      setMaterials((prev) => ({
+        ...prev,
+        [material]: (prev[material] || 0) + (amount as number),
+      }));
+    });
+  };
 
   const startBattle = (stage: Stage) => {
     setSelectedStage(stage);
@@ -94,7 +163,15 @@ const Battle = () => {
 
     if (newEnemyHP === 0) {
       newLog.push("🎉 VICTORY! Stage cleared!");
-      toast.success(`Victory! +${battle.stage?.rewards.gems} gems, +${battle.stage?.rewards.exp} EXP`);
+      const stageRewards = battle.stage!.rewards;
+      setGems((prev) => prev + stageRewards.gems);
+      
+      // Mark stage as cleared
+      setStages((prev) =>
+        prev.map((s) => (s.id === battle.stage!.id ? { ...s, cleared: true } : s))
+      );
+      
+      toast.success(`Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP`);
       setTimeout(() => {
         setBattle({ ...battle, active: false, log: [] });
         setSelectedStage(null);
@@ -115,6 +192,19 @@ const Battle = () => {
       turn: battle.turn + 1,
       log: newLog.slice(-6),
     });
+  };
+
+  const startBossBattle = (boss: Boss) => {
+    toast.info(`Boss Battle: ${boss.name} - ${boss.difficulty}`);
+    toast.warning("Boss battles require a full team of 5 heroes!");
+  };
+
+  const enterTowerFloor = (floor: TowerFloor) => {
+    if (floor.floor > 1 && !towerFloors[floor.floor - 2].cleared) {
+      toast.error("Clear previous floor first!");
+      return;
+    }
+    toast.info(`Entering Tower Floor ${floor.floor}`);
   };
 
   if (battle.active && battle.stage) {
@@ -224,72 +314,176 @@ const Battle = () => {
     <div className="min-h-screen pt-16">
       <Navigation />
       
+      {offlineRewards && (
+        <OfflineRewardsModal
+          rewards={offlineRewards}
+          onClaim={handleClaimOfflineRewards}
+        />
+      )}
+      
       <div className="container mx-auto px-4 py-8">
-        <div className="text-center mb-8">
+        <div className="text-center mb-6">
           <h1 className="text-4xl font-bold mb-2 gradient-primary bg-clip-text text-transparent">
-            Battle Stages
+            Battle System
           </h1>
-          <p className="text-muted-foreground">
-            Test your team's strength across challenging stages
+          <p className="text-muted-foreground mb-4">
+            Conquer stages, defeat bosses, and climb the tower
           </p>
+          <div className="flex items-center justify-center gap-4">
+            <div className="flex items-center gap-2">
+              <Gem className="w-5 h-5 text-accent" />
+              <span className="font-bold text-accent">{gems} Gems</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Box className="w-5 h-5 text-green-500" />
+              <span className="font-bold text-green-500">{materials["Gold Coins"]} Gold</span>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {stages.map((stage) => (
-            <Card 
-              key={stage.id} 
-              className="overflow-hidden hover:scale-105 transition-transform cursor-pointer gradient-card"
-              onClick={() => startBattle(stage)}
-            >
-              <div 
-                className="h-32 bg-cover bg-center relative"
-                style={{ backgroundImage: `url(${stage.background})` }}
-              >
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                <div className="absolute bottom-2 left-2 right-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-lg text-white">{stage.name}</h3>
-                    <Badge className={difficultyColors[stage.difficulty]}>
-                      {stage.difficulty}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
+        <div className="grid lg:grid-cols-3 gap-6 mb-6">
+          <div className="lg:col-span-2">
+            <Tabs defaultValue="campaign" className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="campaign">Campaign</TabsTrigger>
+                <TabsTrigger value="boss">Boss Raid</TabsTrigger>
+                <TabsTrigger value="tower">Tower</TabsTrigger>
+              </TabsList>
               
-              <div className="p-4 space-y-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Stage {stage.id}</span>
-                  <span className="flex items-center gap-1 text-primary font-bold">
-                    <Swords className="w-4 h-4" />
-                    {stage.enemies} Enemies
-                  </span>
+              <TabsContent value="campaign" className="mt-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {stages.map((stage) => (
+                    <Card 
+                      key={stage.id} 
+                      className="overflow-hidden hover:scale-105 transition-transform cursor-pointer gradient-card"
+                      onClick={() => startBattle(stage)}
+                    >
+                      <div 
+                        className="h-24 bg-cover bg-center relative"
+                        style={{ backgroundImage: `url(${stage.background})` }}
+                      >
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+                          <h3 className="font-bold text-white">{stage.name}</h3>
+                          {stage.cleared && <Badge variant="secondary">✓ Cleared</Badge>}
+                          <Badge className={difficultyColors[stage.difficulty]}>
+                            {stage.difficulty}
+                          </Badge>
+                        </div>
+                      </div>
+                      
+                      <div className="p-4 space-y-2">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-muted-foreground">Stage {stage.id}</span>
+                          <span className="flex items-center gap-1">
+                            <Swords className="w-3 h-3" />
+                            {stage.enemies} Enemies
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-xs">
+                          <span>
+                            <Trophy className="w-3 h-3 inline" /> {stage.rewards.gems}
+                          </span>
+                          <span>
+                            <Star className="w-3 h-3 inline" /> {stage.rewards.exp}
+                          </span>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
                 </div>
-                
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Recommended:</span>
-                  <span className="font-bold text-primary">{stage.recommendedPower.toLocaleString()} PWR</span>
+              </TabsContent>
+              
+              <TabsContent value="boss" className="mt-6">
+                <div className="grid gap-4">
+                  {worldBosses.map((boss) => (
+                    <Card 
+                      key={boss.id}
+                      className="overflow-hidden hover:scale-102 transition-transform cursor-pointer gradient-card"
+                      onClick={() => startBossBattle(boss)}
+                    >
+                      <div className="flex">
+                        <div 
+                          className="w-32 h-32 bg-cover bg-center"
+                          style={{ backgroundImage: `url(${boss.image})` }}
+                        />
+                        <div className="flex-1 p-4">
+                          <div className="flex items-start justify-between mb-2">
+                            <div>
+                              <h3 className="font-bold text-lg flex items-center gap-2">
+                                <Skull className="w-5 h-5 text-red-500" />
+                                {boss.name}
+                              </h3>
+                              <Badge className={difficultyColors[boss.difficulty]}>
+                                {boss.difficulty}
+                              </Badge>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 text-xs mb-2">
+                            <div><Heart className="w-3 h-3 inline" /> {boss.hp.toLocaleString()}</div>
+                            <div><Swords className="w-3 h-3 inline" /> {boss.attack}</div>
+                            <div><Shield className="w-3 h-3 inline" /> {boss.defense}</div>
+                          </div>
+                          <div className="flex gap-2 text-xs flex-wrap">
+                            {boss.skills.map((skill) => (
+                              <Badge key={skill} variant="outline" className="text-xs">
+                                {skill}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
                 </div>
-                
-                <div className="pt-3 border-t border-border">
-                  <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-1">
-                      <Trophy className="w-4 h-4 text-amber-500" />
-                      <span>{stage.rewards.gems} Gems</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Star className="w-4 h-4 text-blue-500" />
-                      <span>{stage.rewards.exp} EXP</span>
-                    </div>
-                  </div>
+              </TabsContent>
+              
+              <TabsContent value="tower" className="mt-6">
+                <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                  {towerFloors.slice(0, 20).map((floor) => (
+                    <Card 
+                      key={floor.floor}
+                      className={`p-4 cursor-pointer hover:scale-102 transition-transform ${
+                        floor.cleared ? 'opacity-60' : ''
+                      }`}
+                      onClick={() => enterTowerFloor(floor)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center">
+                            <TowerControl className="w-6 h-6 text-primary" />
+                          </div>
+                          <div>
+                            <div className="font-bold">Floor {floor.floor}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {floor.enemies} Enemies
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          {floor.cleared ? (
+                            <Badge variant="secondary">✓ Cleared</Badge>
+                          ) : (
+                            <div className="text-xs space-y-1">
+                              <div><Trophy className="w-3 h-3 inline" /> {floor.rewards.gems}</div>
+                              <div><Star className="w-3 h-3 inline" /> {floor.rewards.exp}</div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
                 </div>
-
-                <Button variant="hero" className="w-full">
-                  <Swords className="w-4 h-4 mr-2" />
-                  Enter Battle
-                </Button>
-              </div>
-            </Card>
-          ))}
+              </TabsContent>
+            </Tabs>
+          </div>
+          
+          <div>
+            <IdleBattlePanel
+              currentStage={currentStageProgress}
+              onRewardsEarned={handleIdleRewards}
+            />
+          </div>
         </div>
       </div>
     </div>
