@@ -13,6 +13,7 @@ import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box
 import BattleFormation from "@/components/BattleFormation";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
+import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import { toast } from "sonner";
 import battleBg1 from "@/assets/battle-bg-1.jpg";
 import battleBg2 from "@/assets/battle-bg-2.jpg";
@@ -70,21 +71,15 @@ interface BattleState {
 }
 
 const Battle = () => {
+  const { inventory, addMaterials, addGems } = usePlayerInventory();
   const [stages, setStages] = useState<Stage[]>(initialStages);
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
   const [offlineRewards, setOfflineRewards] = useState<any>(null);
   const [currentStageProgress, setCurrentStageProgress] = useState(1);
-  const [gems, setGems] = useState(500);
-  const [materials, setMaterials] = useState<{ [key: string]: number }>({
-    "Gold Coins": 1000,
-    "Enhancement Stones": 50,
-    "Skill Books": 5,
-  });
   const [playerTeam, setPlayerTeam] = useState<Character[]>([]);
-  const [collectedCards, setCollectedCards] = useState<Character[]>([]);
   const [isGeneratingStage, setIsGeneratingStage] = useState(false);
 
-  // Load saved team and collection
+  // Load saved team
   useEffect(() => {
     const savedTeam = localStorage.getItem("savedTeam");
     if (savedTeam) {
@@ -97,22 +92,6 @@ const Battle = () => {
       } catch (e) {
         console.error("Failed to load team", e);
       }
-    }
-    
-    const savedCollection = localStorage.getItem("collectedCards");
-    if (savedCollection) {
-      try {
-        const cardIds = JSON.parse(savedCollection);
-        const cards = cardIds.map((id: string) => 
-          historicalCharacters.find(c => c.id === id)
-        ).filter(Boolean) as Character[];
-        setCollectedCards(cards);
-      } catch (e) {
-        console.error("Failed to load collection", e);
-        setCollectedCards(historicalCharacters.slice(0, 20)); // Initial collection
-      }
-    } else {
-      setCollectedCards(historicalCharacters.slice(0, 20)); // Initial collection
     }
   }, []);
   
@@ -154,13 +133,8 @@ const Battle = () => {
 
   const handleClaimOfflineRewards = () => {
     if (offlineRewards) {
-      setGems((prev) => prev + offlineRewards.gems);
-      Object.entries(offlineRewards.materials).forEach(([material, amount]) => {
-        setMaterials((prev) => ({
-          ...prev,
-          [material]: (prev[material] || 0) + (amount as number),
-        }));
-      });
+      addGems(offlineRewards.gems);
+      addMaterials(offlineRewards.materials);
       toast.success(`Claimed ${offlineRewards.gems} gems and materials!`);
       clearOfflineData();
       setOfflineRewards(null);
@@ -243,20 +217,14 @@ const Battle = () => {
   };
 
   const handleIdleRewards = (gemsEarned: number, expEarned: number, materialsEarned: any) => {
-    setGems((prev) => prev + gemsEarned);
-    Object.entries(materialsEarned).forEach(([material, amount]) => {
-      setMaterials((prev) => ({
-        ...prev,
-        [material]: (prev[material] || 0) + (amount as number),
-      }));
-    });
+    addGems(gemsEarned);
+    addMaterials(materialsEarned);
     
-    // Add materials from battles
-    setMaterials((prev) => ({
-      ...prev,
-      "Enhancement Stones": (prev["Enhancement Stones"] || 0) + Math.floor(Math.random() * 3 + 1),
-      "Gold Coins": (prev["Gold Coins"] || 0) + Math.floor(Math.random() * 200 + 100),
-    }));
+    // Add additional materials from battles
+    addMaterials({
+      "Enhancement Stones": Math.floor(Math.random() * 3 + 1),
+      "Gold Coins": Math.floor(Math.random() * 200 + 100),
+    });
   };
 
   const startBattle = (stage: Stage) => {
@@ -291,7 +259,7 @@ const Battle = () => {
     if (newEnemyHP === 0) {
       newLog.push("🎉 VICTORY! Stage cleared!");
       const stageRewards = battle.stage!.rewards;
-      setGems((prev) => prev + stageRewards.gems);
+      addGems(stageRewards.gems);
       
       // Mark stage as cleared
       setStages((prev) =>
@@ -467,11 +435,11 @@ const Battle = () => {
           <div className="flex items-center justify-center gap-4">
             <div className="flex items-center gap-2">
               <Gem className="w-5 h-5 text-accent" />
-              <span className="font-bold text-accent">{gems} Gems</span>
+              <span className="font-bold text-accent">{inventory.gems} Gems</span>
             </div>
             <div className="flex items-center gap-2">
               <Box className="w-5 h-5 text-green-500" />
-              <span className="font-bold text-green-500">{materials["Gold Coins"]} Gold</span>
+              <span className="font-bold text-green-500">{inventory.materials["Gold Coins"]} Gold</span>
             </div>
           </div>
         </div>

@@ -1,15 +1,19 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sparkles, Wand2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { Character, Rarity, Role, Element } from "@/types/character";
+import { getSkillsForRole } from "@/data/skills";
 
 interface AIAssetEditorProps {
   isOpen: boolean;
   onClose: () => void;
-  onImageGenerated?: (imageUrl: string) => void;
+  onImageGenerated?: (imageUrl: string, characterData?: Character) => void;
   currentImageUrl?: string;
   mode?: "generate" | "edit";
 }
@@ -22,12 +26,21 @@ export const AIAssetEditor = ({
   mode = "generate" 
 }: AIAssetEditorProps) => {
   const [prompt, setPrompt] = useState("");
+  const [characterName, setCharacterName] = useState("");
+  const [characterClass, setCharacterClass] = useState("");
+  const [rarity, setRarity] = useState<Rarity>("Rare");
+  const [role, setRole] = useState<Role>("Warrior");
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
 
   const handleGenerate = async () => {
     if (!prompt.trim()) {
       toast.error("Please enter a prompt");
+      return;
+    }
+
+    if (mode === "generate" && (!characterName.trim() || !characterClass.trim())) {
+      toast.error("Please enter character name and class");
       return;
     }
 
@@ -59,11 +72,59 @@ export const AIAssetEditor = ({
     }
   };
 
+  const createCharacterFromGeneration = (): Character => {
+    const baseStats = {
+      Common: { hp: 800, attack: 80, defense: 60, speed: 70, critRate: 10 },
+      Rare: { hp: 1200, attack: 120, defense: 90, speed: 85, critRate: 15 },
+      Epic: { hp: 1800, attack: 180, defense: 135, speed: 100, critRate: 20 },
+      Legendary: { hp: 2500, attack: 250, defense: 180, speed: 120, critRate: 25 },
+    };
+
+    const basePowers = {
+      Common: 6000,
+      Rare: 7000,
+      Epic: 8000,
+      Legendary: 9500,
+    };
+
+    const elements: Element[] = ["Fire", "Water", "Earth", "Wind", "Light", "Dark"];
+    const randomElement = elements[Math.floor(Math.random() * elements.length)];
+
+    return {
+      id: `generated_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      name: characterName,
+      rarity,
+      class: characterClass,
+      role,
+      element: randomElement,
+      power: basePowers[rarity] + Math.floor(Math.random() * 500),
+      image: generatedImage!,
+      level: 1,
+      maxLevel: rarity === "Legendary" ? 100 : rarity === "Epic" ? 80 : rarity === "Rare" ? 60 : 40,
+      experience: 0,
+      skills: getSkillsForRole(role, rarity),
+      equipment: {},
+      stats: baseStats[rarity],
+      personality: `A ${rarity.toLowerCase()} ${role.toLowerCase()} with unique abilities. ${prompt}`,
+      affection: 0,
+    };
+  };
+
   const handleUse = () => {
     if (generatedImage && onImageGenerated) {
-      onImageGenerated(generatedImage);
-      toast.success("Image applied!");
+      if (mode === "generate") {
+        const newCharacter = createCharacterFromGeneration();
+        onImageGenerated(generatedImage, newCharacter);
+      } else {
+        onImageGenerated(generatedImage);
+      }
+      toast.success(mode === "generate" ? "Character created!" : "Image applied!");
       onClose();
+      // Reset form
+      setPrompt("");
+      setCharacterName("");
+      setCharacterClass("");
+      setGeneratedImage(null);
     }
   };
 
@@ -78,9 +139,65 @@ export const AIAssetEditor = ({
         </DialogHeader>
 
         <div className="space-y-4">
+          {mode === "generate" && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold">Character Name*</label>
+                  <Input
+                    value={characterName}
+                    onChange={(e) => setCharacterName(e.target.value)}
+                    placeholder="e.g., Valkyrie Queen"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold">Class*</label>
+                  <Input
+                    value={characterClass}
+                    onChange={(e) => setCharacterClass(e.target.value)}
+                    placeholder="e.g., Divine Warrior"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold">Rarity</label>
+                  <Select value={rarity} onValueChange={(v) => setRarity(v as Rarity)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Common">Common</SelectItem>
+                      <SelectItem value="Rare">Rare</SelectItem>
+                      <SelectItem value="Epic">Epic</SelectItem>
+                      <SelectItem value="Legendary">Legendary</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold">Role</label>
+                  <Select value={role} onValueChange={(v) => setRole(v as Role)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Tank">Tank</SelectItem>
+                      <SelectItem value="Warrior">Warrior</SelectItem>
+                      <SelectItem value="Mage">Mage</SelectItem>
+                      <SelectItem value="Archer">Archer</SelectItem>
+                      <SelectItem value="Assassin">Assassin</SelectItem>
+                      <SelectItem value="Support">Support</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </>
+          )}
+
           <div className="space-y-2">
             <label className="text-sm font-semibold">
-              {mode === "generate" ? "Describe the character or asset:" : "How should we edit this image?"}
+              {mode === "generate" ? "Describe the character's appearance:" : "How should we edit this image?"}
             </label>
             <Textarea
               value={prompt}
