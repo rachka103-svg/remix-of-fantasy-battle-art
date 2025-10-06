@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Navigation from "@/components/Navigation";
 import IdleBattlePanel from "@/components/IdleBattlePanel";
+import { MilestonesPanel } from "@/components/MilestonesPanel";
 import OfflineRewardsModal from "@/components/OfflineRewardsModal";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -579,10 +580,13 @@ const Battle = () => {
           </div>
           
           <div>
-            <IdleBattlePanel
+          <div className="grid grid-cols-1 gap-6">
+            <IdleBattlePanel 
               currentStage={currentStageProgress}
               onRewardsEarned={handleIdleRewards}
             />
+            <MilestonesPanel />
+          </div>
           </div>
         </div>
       </div>

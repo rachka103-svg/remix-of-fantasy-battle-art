@@ -14,6 +14,144 @@ export type Database = {
   }
   public: {
     Tables: {
+      character_evolutions: {
+        Row: {
+          character_id: string
+          created_at: string | null
+          evolution_level: number | null
+          id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          character_id: string
+          created_at?: string | null
+          evolution_level?: number | null
+          id?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          character_id?: string
+          created_at?: string | null
+          evolution_level?: number | null
+          id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      game_events: {
+        Row: {
+          created_at: string | null
+          description: string
+          end_time: string | null
+          event_type: string
+          id: string
+          is_active: boolean | null
+          rewards: Json | null
+          start_time: string | null
+          title: string
+        }
+        Insert: {
+          created_at?: string | null
+          description: string
+          end_time?: string | null
+          event_type: string
+          id?: string
+          is_active?: boolean | null
+          rewards?: Json | null
+          start_time?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string
+          end_time?: string | null
+          event_type?: string
+          id?: string
+          is_active?: boolean | null
+          rewards?: Json | null
+          start_time?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
+      milestones: {
+        Row: {
+          claimed: boolean | null
+          claimed_at: string | null
+          created_at: string | null
+          gems_reward: number
+          id: string
+          milestone_type: string
+          milestone_value: number
+          user_id: string
+        }
+        Insert: {
+          claimed?: boolean | null
+          claimed_at?: string | null
+          created_at?: string | null
+          gems_reward: number
+          id?: string
+          milestone_type: string
+          milestone_value: number
+          user_id: string
+        }
+        Update: {
+          claimed?: boolean | null
+          claimed_at?: string | null
+          created_at?: string | null
+          gems_reward?: number
+          id?: string
+          milestone_type?: string
+          milestone_value?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      player_stats: {
+        Row: {
+          created_at: string | null
+          highest_stage: number | null
+          id: string
+          pvp_losses: number | null
+          pvp_rating: number | null
+          pvp_wins: number | null
+          total_battles: number | null
+          total_gems: number | null
+          total_power: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          highest_stage?: number | null
+          id?: string
+          pvp_losses?: number | null
+          pvp_rating?: number | null
+          pvp_wins?: number | null
+          total_battles?: number | null
+          total_gems?: number | null
+          total_power?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          highest_stage?: number | null
+          id?: string
+          pvp_losses?: number | null
+          pvp_rating?: number | null
+          pvp_wins?: number | null
+          total_battles?: number | null
+          total_gems?: number | null
+          total_power?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -47,6 +185,39 @@ export type Database = {
           updated_at?: string
           user_id?: string
           username?: string | null
+        }
+        Relationships: []
+      }
+      pvp_matches: {
+        Row: {
+          battle_log: Json | null
+          created_at: string | null
+          id: string
+          player1_id: string
+          player1_team: Json
+          player2_id: string
+          player2_team: Json
+          winner_id: string | null
+        }
+        Insert: {
+          battle_log?: Json | null
+          created_at?: string | null
+          id?: string
+          player1_id: string
+          player1_team: Json
+          player2_id: string
+          player2_team: Json
+          winner_id?: string | null
+        }
+        Update: {
+          battle_log?: Json | null
+          created_at?: string | null
+          id?: string
+          player1_id?: string
+          player1_team?: Json
+          player2_id?: string
+          player2_team?: Json
+          winner_id?: string | null
         }
         Relationships: []
       }
