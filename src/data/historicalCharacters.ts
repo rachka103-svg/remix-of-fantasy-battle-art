@@ -60,6 +60,38 @@ import fridaKahlo from "@/assets/heroes/frida-kahlo.jpg";
 import sacagawea from "@/assets/heroes/sacagawea.jpg";
 import pocahontas from "@/assets/heroes/pocahontas.jpg";
 
+// New Mythological & Historical Heroes
+import medusa from "@/assets/heroes/medusa.jpg";
+import morgana from "@/assets/heroes/morgana.jpg";
+import valkyrie from "@/assets/heroes/valkyrie.jpg";
+import athena from "@/assets/heroes/athena.jpg";
+import guinevere from "@/assets/heroes/guinevere.jpg";
+import kaguya from "@/assets/heroes/kaguya.jpg";
+import artemis from "@/assets/heroes/artemis.jpg";
+import scheherazade from "@/assets/heroes/scheherazade.jpg";
+import isolde from "@/assets/heroes/isolde.jpg";
+import bastet from "@/assets/heroes/bastet.jpg";
+import banshee from "@/assets/heroes/banshee.jpg";
+import circe from "@/assets/heroes/circe.jpg";
+import huaMulan from "@/assets/heroes/hua-mulan.jpg";
+import scathach from "@/assets/heroes/scathach.jpg";
+import nephthys from "@/assets/heroes/nephthys.jpg";
+import ishtar from "@/assets/heroes/ishtar.jpg";
+import yukiOnna from "@/assets/heroes/yuki-onna.jpg";
+import hestia from "@/assets/heroes/hestia.jpg";
+import rhiannon from "@/assets/heroes/rhiannon.jpg";
+import juno from "@/assets/heroes/juno.jpg";
+import andromeda from "@/assets/heroes/andromeda.jpg";
+import persephone from "@/assets/heroes/persephone.jpg";
+import lysistrata from "@/assets/heroes/lysistrata.jpg";
+import freya from "@/assets/heroes/freya.jpg";
+import maeve from "@/assets/heroes/maeve.jpg";
+import daji from "@/assets/heroes/daji.jpg";
+import selene from "@/assets/heroes/selene.jpg";
+import amaterasu from "@/assets/heroes/amaterasu.jpg";
+import lilith from "@/assets/heroes/lilith.jpg";
+import brigid from "@/assets/heroes/brigid.jpg";
+
 // Placeholder for characters without custom portraits yet
 import charRare1 from "@/assets/char-rare-1.jpg";
 
@@ -171,7 +203,46 @@ export const historicalCharacters: Character[] = [
   createCharacter("sacagawea", "Sacagawea", "Common", "Guide", "Archer", 6205, sacagawea, "Resourceful and brave, she led explorers through uncharted lands. A pathfinder in every sense."),
   createCharacter("pocahontas", "Pocahontas", "Common", "Peacemaker", "Support", 6175, pocahontas, "Gentle and diplomatic, she bridged two worlds. Her kindness brought understanding."),
   
-  // Additional characters with placeholder images
+  // New Legendary Mythological Heroes
+  createCharacter("medusa", "Medusa", "Legendary", "Gorgon", "Mage", 9980, medusa, "Cursed beauty with deadly power, her gaze turns enemies to stone. Misunderstood and powerful beyond measure."),
+  createCharacter("athena", "Athena", "Legendary", "Goddess of Wisdom", "Tank", 9970, athena, "Strategic and wise, she protects with both intellect and aegis. Victory follows her counsel."),
+  createCharacter("amaterasu", "Amaterasu", "Legendary", "Sun Goddess", "Mage", 9960, amaterasu, "Radiant and divine, her light banishes all darkness. The heavens themselves bow to her brilliance."),
+  createCharacter("freya", "Freya", "Legendary", "Goddess of Love & War", "Warrior", 9940, freya, "Beautiful and fierce, she commands both passion and battle. Love and valor are her gifts."),
+  createCharacter("lilith", "Lilith", "Legendary", "First Woman", "Mage", 9930, lilith, "Independent and powerful, she refuses to be controlled. Dark magic flows through her veins."),
+
+  // Epic Mythological Heroes
+  createCharacter("morgana", "Morgana le Fay", "Epic", "Enchantress", "Mage", 8520, morgana, "Mysterious sorceress wielding ancient magic. Her spells can reshape reality itself."),
+  createCharacter("valkyrie", "Valkyrie", "Epic", "Chooser of the Slain", "Warrior", 8510, valkyrie, "Divine warrior who escorts heroes to Valhalla. Honor and glory guide her blade."),
+  createCharacter("guinevere", "Guinevere", "Epic", "Queen of Camelot", "Support", 8490, guinevere, "Regal and compassionate, she embodies courtly grace. Her presence inspires knights to greatness."),
+  createCharacter("artemis", "Artemis", "Epic", "Goddess of the Hunt", "Archer", 8500, artemis, "Wild and untamed, she never misses her target. The forest is her domain."),
+  createCharacter("ishtar", "Ishtar", "Epic", "Queen of Heaven", "Warrior", 8485, ishtar, "Radiant goddess of love and war. Beauty and ferocity walk hand in hand."),
+  createCharacter("persephone", "Persephone", "Epic", "Queen of the Underworld", "Mage", 8475, persephone, "Dual nature of spring and death. Life and darkness flow from her touch."),
+  createCharacter("freydis", "Freydís Eiríksdóttir", "Epic", "Viking Shield-maiden", "Tank", 8465, freydis, "Fearless and wild, she embodies the untamed spirit of the north."),
+  createCharacter("scathach", "Scáthach", "Epic", "Warrior Trainer", "Warrior", 8455, scathach, "Legendary Celtic warrior who trains heroes. Her spear technique is unmatched."),
+  createCharacter("maeve", "Queen Medb", "Epic", "Irish Warrior Queen", "Tank", 8445, maeve, "Fierce and commanding, she leads armies with unbreakable will. Power is her birthright."),
+  createCharacter("circe", "Circe", "Epic", "Sorceress", "Mage", 8435, circe, "Enchantress of transformation, she bends reality to her whims. Beware her potions."),
+
+  // Rare Mythological & Cultural Heroes
+  createCharacter("kaguya", "Kaguya-hime", "Rare", "Moon Princess", "Mage", 7235, kaguya, "Ethereal beauty from the moon. Her celestial magic transcends mortal understanding."),
+  createCharacter("scheherazade", "Scheherazade", "Rare", "Storyteller", "Support", 7225, scheherazade, "Clever and enchanting, she weaves tales that captivate and enthrall. Words are her weapon."),
+  createCharacter("isolde", "Isolde", "Rare", "Irish Princess", "Support", 7215, isolde, "Tragic beauty of legendary romance. Her love inspires poetry across ages."),
+  createCharacter("bastet", "Bastet", "Rare", "Cat Goddess", "Assassin", 7245, bastet, "Playful yet deadly, she protects with feline grace. Joy and justice in balance."),
+  createCharacter("banshee", "Banshee", "Rare", "Spirit Herald", "Mage", 7205, banshee, "Ghostly messenger of fate. Her wail foretells destiny's approach."),
+  createCharacter("hua-mulan", "Hua Mulan", "Rare", "Legendary Warrior", "Warrior", 7240, huaMulan, "Brave warrior who fought disguised as a man. Honor and duty above all."),
+  createCharacter("nephthys", "Nephthys", "Rare", "Egyptian Goddess", "Support", 7230, nephthys, "Protector goddess of the dead. Her wings shelter lost souls."),
+  createCharacter("yuki-onna", "Yuki-onna", "Rare", "Snow Woman", "Mage", 7210, yukiOnna, "Ethereal spirit of winter. Beauty as cold and deadly as ice."),
+  createCharacter("rhiannon", "Rhiannon", "Rare", "Welsh Goddess", "Support", 7220, rhiannon, "Mystical goddess riding through mist. Magic and horses are her domain."),
+  createCharacter("andromeda", "Andromeda", "Rare", "Constellation Princess", "Mage", 7200, andromeda, "Chained princess freed by destiny. Starlight guides her path."),
+  createCharacter("daji", "Daji", "Rare", "Fox Spirit", "Assassin", 7250, daji, "Seductive nine-tailed fox. Beauty masks deadly cunning."),
+  createCharacter("selene", "Selene", "Rare", "Moon Goddess", "Mage", 7195, selene, "Gentle goddess of moonlight. Her silver glow illuminates the night."),
+
+  // Common Mythological Heroes
+  createCharacter("hestia", "Hestia", "Common", "Goddess of Hearth", "Support", 6230, hestia, "Warm and comforting, she tends the sacred flame. Home and family are her domain."),
+  createCharacter("juno", "Juno", "Common", "Queen of Gods", "Tank", 6225, juno, "Regal and protective, she guards marriage and family. Majesty personified."),
+  createCharacter("lysistrata", "Lysistrata", "Common", "Peacemaker", "Support", 6215, lysistrata, "Clever diplomat who ended war with wit. Peace through unconventional means."),
+  createCharacter("brigid", "Brigid", "Common", "Celtic Goddess", "Support", 6235, brigid, "Triple goddess of healing, smithing, and poetry. Creative fire burns within."),
+  
+  // Additional historical characters with placeholder images
   createCharacter("h52", "Yaa Asantewaa", "Common", "Queen Mother", "Warrior", 6215, charRare1, "Fierce and protective, she led her people in battle when others would not. A warrior queen."),
   createCharacter("h53", "Emmeline Pankhurst", "Common", "Suffragette", "Tank", 6185, charRare1, "Militant and passionate, she fought tooth and nail for women's rights. Actions speak louder than words."),
   createCharacter("h54", "Simone de Beauvoir", "Common", "Philosopher", "Mage", 6165, charRare1, "Intellectual and independent, she challenged society's view of women. A pioneer of feminist thought."),
@@ -179,8 +250,4 @@ export const historicalCharacters: Character[] = [
   createCharacter("h56", "Rigoberta Menchú", "Common", "Activist", "Support", 6145, charRare1, "Courageous and vocal, she gave voice to the voiceless. Justice is her mission."),
   createCharacter("h57", "Aung San Suu Kyi", "Common", "Leader", "Tank", 6175, charRare1, "Principled and resilient, she stood firm against tyranny for decades. Democracy is worth the sacrifice."),
   createCharacter("h58", "Benazir Bhutto", "Common", "Prime Minister", "Warrior", 6190, charRare1, "Bold and pioneering, she broke barriers in politics. Leadership knows no gender."),
-  createCharacter("h59", "Indira Gandhi", "Common", "Prime Minister", "Tank", 6200, charRare1, "Strong and decisive, she ruled with an iron will. Power and purpose combined."),
-  createCharacter("h60", "Golda Meir", "Common", "Prime Minister", "Warrior", 6185, charRare1, "Tough and pragmatic, she led her nation through turbulent times. Strength forged in adversity."),
-  createCharacter("h61", "Margaret Thatcher", "Common", "Prime Minister", "Tank", 6195, charRare1, "Uncompromising and determined, she earned her iron reputation. Resolve never breaks."),
-  createCharacter("h62", "Eleanor Roosevelt", "Common", "First Lady", "Support", 6170, charRare1, "Compassionate and activist, she redefined what it means to serve. Kindness changes the world."),
 ];

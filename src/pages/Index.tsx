@@ -14,7 +14,7 @@ const Index = () => {
 
   useEffect(() => {
     if (!loading && user) {
-      navigate("/village");
+      navigate("/gallery");
     }
   }, [user, loading, navigate]);
 
