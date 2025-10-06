@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
-import { Swords, Users, Sparkles, BookOpen, Shield } from "lucide-react";
+import { Swords, Users, Sparkles, BookOpen, Shield, Trophy, Calendar, Award } from "lucide-react";
 import { cn } from "@/lib/utils";
+import AIGuideChat from "./AIGuideChat";
 
 const Navigation = () => {
   const location = useLocation();
@@ -11,6 +12,9 @@ const Navigation = () => {
     { to: "/summon", label: "Summon", icon: Sparkles },
     { to: "/team", label: "Team", icon: Users },
     { to: "/battle", label: "Battle", icon: Shield },
+    { to: "/arena", label: "Arena", icon: Trophy },
+    { to: "/events", label: "Events", icon: Calendar },
+    { to: "/leaderboard", label: "Ranks", icon: Award },
   ];
 
   return (
@@ -24,7 +28,7 @@ const Navigation = () => {
             </h1>
           </div>
           
-          <div className="flex gap-1">
+          <div className="flex gap-1 items-center">
             {links.map((link) => {
               const Icon = link.icon;
               const isActive = location.pathname === link.to;
@@ -45,6 +49,7 @@ const Navigation = () => {
                 </Link>
               );
             })}
+            <AIGuideChat />
           </div>
         </div>
       </div>

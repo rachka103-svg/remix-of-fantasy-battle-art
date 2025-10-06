@@ -65,15 +65,15 @@ interface CharacterCardProps {
 }
 
 const rarityColors = {
-  Common: "from-slate-600 to-slate-800",
-  Rare: "from-blue-600 to-blue-800",
-  Epic: "from-purple-600 to-purple-800",
-  Legendary: "from-amber-500 to-orange-600",
+  Common: "from-muted to-muted-foreground/30",
+  Rare: "gradient-rare",
+  Epic: "gradient-epic",
+  Legendary: "gradient-legendary",
 };
 
 const rarityGlow = {
   Common: "",
-  Rare: "glow-primary",
+  Rare: "glow-rare",
   Epic: "glow-epic",
   Legendary: "glow-legendary",
 };
@@ -84,9 +84,9 @@ const CharacterCard = ({ character, onClick, selected }: CharacterCardProps) => 
   return (
     <Card
       className={cn(
-        "relative overflow-hidden cursor-pointer transition-all duration-300 hover:scale-105",
+        "anime-card relative overflow-hidden cursor-pointer transition-all duration-300 hover:scale-[1.03] group",
         rarityGlow[character.rarity],
-        selected && "ring-4 ring-primary"
+        selected && "ring-4 ring-primary glow-anime scale-[1.03]"
       )}
       onClick={onClick}
     >
@@ -94,30 +94,38 @@ const CharacterCard = ({ character, onClick, selected }: CharacterCardProps) => 
         <img
           src={character.image}
           alt={character.name}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
         />
         <div className={cn(
-          "absolute inset-0 bg-gradient-to-t opacity-60",
+          "absolute inset-0 opacity-40 transition-opacity group-hover:opacity-30",
           rarityColors[character.rarity]
         )} />
         
-        <div className="absolute top-2 right-2 flex gap-0.5">
+        <div className="absolute top-3 right-3 flex gap-0.5 drop-shadow-lg">
           {Array.from({ length: stars }).map((_, i) => (
-            <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
+            <Star key={i} className="w-4 h-4 fill-accent text-accent animate-pulse" style={{ animationDelay: `${i * 0.1}s` }} />
           ))}
         </div>
         
-        <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/90 to-transparent">
-          <h3 className="font-bold text-lg text-white">{character.name}</h3>
-          <div className="flex justify-between items-center text-xs mb-1">
-            <span className="text-muted-foreground">{character.role}</span>
+        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black via-black/80 to-transparent">
+          <h3 className="font-bold text-xl mb-1 drop-shadow-lg bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent">
+            {character.name}
+          </h3>
+          <div className="flex justify-between items-center text-xs mb-2">
+            <span className="px-2 py-0.5 rounded-full bg-primary/20 backdrop-blur-sm border border-primary/30 text-primary font-semibold">
+              {character.role}
+            </span>
             {character.level && (
-              <span className="text-accent font-bold">Lv.{character.level}</span>
+              <span className="px-2 py-0.5 rounded-full bg-accent/20 backdrop-blur-sm border border-accent/30 text-accent font-bold">
+                Lv.{character.level}
+              </span>
             )}
           </div>
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-muted-foreground">{character.class}</span>
-            <span className="font-bold text-primary">PWR: {character.power}</span>
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-muted-foreground">{character.class}</span>
+            <span className="font-bold text-sm px-2 py-0.5 rounded-md bg-gradient-to-r from-primary to-secondary text-primary-foreground shadow-lg">
+              {character.power}
+            </span>
           </div>
         </div>
       </div>
