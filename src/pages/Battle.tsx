@@ -77,13 +77,14 @@ const Battle = () => {
   const [gems, setGems] = useState(500);
   const [materials, setMaterials] = useState<{ [key: string]: number }>({
     "Gold Coins": 1000,
-    "Enhancement Stones": 10,
+    "Enhancement Stones": 50,
     "Skill Books": 5,
   });
   const [playerTeam, setPlayerTeam] = useState<Character[]>([]);
+  const [collectedCards, setCollectedCards] = useState<Character[]>([]);
   const [isGeneratingStage, setIsGeneratingStage] = useState(false);
 
-  // Load saved team
+  // Load saved team and collection
   useEffect(() => {
     const savedTeam = localStorage.getItem("savedTeam");
     if (savedTeam) {
@@ -96,6 +97,22 @@ const Battle = () => {
       } catch (e) {
         console.error("Failed to load team", e);
       }
+    }
+    
+    const savedCollection = localStorage.getItem("collectedCards");
+    if (savedCollection) {
+      try {
+        const cardIds = JSON.parse(savedCollection);
+        const cards = cardIds.map((id: string) => 
+          historicalCharacters.find(c => c.id === id)
+        ).filter(Boolean) as Character[];
+        setCollectedCards(cards);
+      } catch (e) {
+        console.error("Failed to load collection", e);
+        setCollectedCards(historicalCharacters.slice(0, 20)); // Initial collection
+      }
+    } else {
+      setCollectedCards(historicalCharacters.slice(0, 20)); // Initial collection
     }
   }, []);
   
@@ -233,6 +250,13 @@ const Battle = () => {
         [material]: (prev[material] || 0) + (amount as number),
       }));
     });
+    
+    // Add materials from battles
+    setMaterials((prev) => ({
+      ...prev,
+      "Enhancement Stones": (prev["Enhancement Stones"] || 0) + Math.floor(Math.random() * 3 + 1),
+      "Gold Coins": (prev["Gold Coins"] || 0) + Math.floor(Math.random() * 200 + 100),
+    }));
   };
 
   const startBattle = (stage: Stage) => {

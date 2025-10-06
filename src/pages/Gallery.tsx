@@ -38,8 +38,12 @@ const Gallery = () => {
     setEvolutionCharacter(null);
   };
 
-  const handleEnhance = (characterId: string) => {
-    toast.success("Character enhanced!");
+  const handleEnhance = (characterId: string, materials?: { [key: string]: number }, sacrificeCards?: Character[]) => {
+    if (materials) {
+      toast.success("Character enhanced with materials!");
+    } else if (sacrificeCards && sacrificeCards.length > 0) {
+      toast.success(`Character enhanced by sacrificing ${sacrificeCards.length} cards!`);
+    }
     setEnhancementCharacter(null);
   };
 
@@ -153,6 +157,12 @@ const Gallery = () => {
           isOpen={true}
           onClose={() => setEnhancementCharacter(null)}
           onEnhance={handleEnhance}
+          availableCharacters={historicalCharacters}
+          materials={{
+            "Enhancement Stones": 50,
+            "Gold Coins": 1000,
+            "Skill Books": 5,
+          }}
         />
       )}
 
