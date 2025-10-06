@@ -1,11 +1,20 @@
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 import Navigation from "@/components/Navigation";
 import heroBanner from "@/assets/hero-banner.jpg";
 import { Sparkles, Swords, Users } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 const Index = () => {
   const navigate = useNavigate();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading && user) {
+      navigate("/gallery");
+    }
+  }, [user, loading, navigate]);
 
   return (
     <div className="min-h-screen">
@@ -34,19 +43,11 @@ const Index = () => {
             <Button
               variant="hero"
               size="lg"
-              onClick={() => navigate("/summon")}
+              onClick={() => navigate("/auth")}
               className="text-lg"
             >
               <Sparkles className="w-5 h-5" />
-              Start Summoning
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => navigate("/gallery")}
-              className="text-lg border-primary/50 hover:bg-primary/10"
-            >
-              View Gallery
+              Enter Server
             </Button>
           </div>
           
