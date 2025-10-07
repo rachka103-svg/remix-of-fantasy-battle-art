@@ -22,30 +22,29 @@ const Team = () => {
   const [evolutionCharacter, setEvolutionCharacter] = useState<Character | null>(null);
   const [enhancementCharacter, setEnhancementCharacter] = useState<Character | null>(null);
 
-  // Combine historical characters with AI-generated cards
-  const allCharacters = [...historicalCharacters, ...inventory.ownedCards.filter(c => 
-    !historicalCharacters.some(h => h.id === c.id)
-  )];
+  // Combine historical characters with owned cards from inventory
+  // Use owned cards which have instanceId
+  const allCharacters = inventory.ownedCards;
 
   // Load saved team on mount
   useEffect(() => {
     const savedTeam = localStorage.getItem("savedTeam");
     if (savedTeam) {
       try {
-        const teamIds = JSON.parse(savedTeam);
-        const team = teamIds.map((id: string) => 
-          historicalCharacters.find(c => c.id === id)
+        const teamInstanceIds = JSON.parse(savedTeam);
+        const team = teamInstanceIds.map((instanceId: string) => 
+          inventory.ownedCards.find(c => c.instanceId === instanceId)
         ).filter(Boolean) as Character[];
         setSelectedTeam(team);
       } catch (e) {
         console.error("Failed to load saved team", e);
       }
     }
-  }, []);
+  }, [inventory.ownedCards]);
 
   const toggleCharacter = (character: Character) => {
-    if (selectedTeam.find(c => c.id === character.id)) {
-      setSelectedTeam(selectedTeam.filter(c => c.id !== character.id));
+    if (selectedTeam.find(c => c.instanceId === character.instanceId)) {
+      setSelectedTeam(selectedTeam.filter(c => c.instanceId !== character.instanceId));
       toast.info(`${character.name} removed from team`);
     } else if (selectedTeam.length < 5) {
       setSelectedTeam([...selectedTeam, character]);
@@ -60,8 +59,8 @@ const Team = () => {
       toast.error("No team to save!");
       return;
     }
-    const teamIds = selectedTeam.map(c => c.id);
-    localStorage.setItem("savedTeam", JSON.stringify(teamIds));
+    const teamInstanceIds = selectedTeam.map(c => c.instanceId);
+    localStorage.setItem("savedTeam", JSON.stringify(teamInstanceIds));
     toast.success("Team saved successfully!");
   };
 
@@ -224,7 +223,7 @@ const Team = () => {
                 <CharacterCard
                   character={character}
                   onClick={() => toggleCharacter(character)}
-                  selected={selectedTeam.some(c => c.id === character.id)}
+                  selected={selectedTeam.some(c => c.instanceId === character.instanceId)}
                 />
                 <Button
                   size="icon"

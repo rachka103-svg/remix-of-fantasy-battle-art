@@ -89,12 +89,15 @@ export const EnhancementModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby="enhancement-description">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-2xl">
             <TrendingUp className="w-6 h-6 text-accent" />
             Enhance Character
           </DialogTitle>
+          <p id="enhancement-description" className="sr-only">
+            Enhance your character to permanently increase all stats by {statsIncrease}%
+          </p>
         </DialogHeader>
 
         <div className="space-y-6">
