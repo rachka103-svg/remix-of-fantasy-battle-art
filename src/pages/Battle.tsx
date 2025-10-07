@@ -24,6 +24,10 @@ import { calculateOfflineRewards, clearOfflineData, saveOfflineTime } from "@/ut
 import { worldBosses } from "@/data/bosses";
 import { Boss, TowerFloor } from "@/types/battle";
 import { supabase } from "@/integrations/supabase/client";
+import { calculateEquipmentDrops, getBossGuaranteedDrop, formatEquipmentDrops } from "@/utils/equipmentDrops";
+import { chapters, getChapterByStage } from "@/utils/chapterSystem";
+import { Equipment } from "@/types/character";
+import { LevelRewardsPanel } from "@/components/LevelRewardsPanel";
 
 interface Stage {
   id: number;
@@ -321,6 +325,15 @@ const Battle = () => {
       return;
     }
 
+    // Check if previous stage is cleared
+    if (stage.id > 1) {
+      const previousStage = stages.find(s => s.id === stage.id - 1);
+      if (previousStage && !previousStage.cleared) {
+        toast.error("Complete the previous stage first!");
+        return;
+      }
+    }
+
     const playerBattleTeam = playerTeam.map((char) => convertToBattleCharacter(char));
     const enemyBattleTeam = generateEnemyTeam(stage.id, stage.enemies, 1.0);
     const result = performPowerBasedBattle(playerBattleTeam, enemyBattleTeam);
@@ -337,6 +350,14 @@ const Battle = () => {
         }
       });
       
+      // Equipment drops
+      const isBoss = stage.id % 10 === 0;
+      const equipmentDrops = calculateEquipmentDrops(stage.id, isBoss ? "boss" : "campaign");
+      if (isBoss) {
+        const guaranteedDrop = getBossGuaranteedDrop(stage.id);
+        equipmentDrops.push(guaranteedDrop);
+      }
+      
       setStages((prev) => prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s)));
       
       // Update highest stage
@@ -350,7 +371,11 @@ const Battle = () => {
         "Gold Coins": Math.floor(Math.random() * 200 + 100),
       });
       
-      toast.success(`⚡ Quick Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP!`);
+      let successMsg = `⚡ Quick Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP!`;
+      if (equipmentDrops.length > 0) {
+        successMsg += ` 🎁 Equipment: ${formatEquipmentDrops(equipmentDrops)}`;
+      }
+      toast.success(successMsg);
     } else {
       toast.error("💀 Defeat! Your team wasn't strong enough.");
     }
@@ -360,6 +385,15 @@ const Battle = () => {
     if (playerTeam.length === 0) {
       toast.error("Select a team first!");
       return;
+    }
+
+    // Check if previous stage is cleared
+    if (stage.id > 1) {
+      const previousStage = stages.find(s => s.id === stage.id - 1);
+      if (previousStage && !previousStage.cleared) {
+        toast.error("Complete the previous stage first!");
+        return;
+      }
     }
 
     setSelectedStage(stage);
@@ -400,6 +434,14 @@ const Battle = () => {
           }
         });
         
+        // Equipment drops
+        const isBoss = stage.id % 10 === 0;
+        const equipmentDrops = calculateEquipmentDrops(stage.id, isBoss ? "boss" : "campaign");
+        if (isBoss) {
+          const guaranteedDrop = getBossGuaranteedDrop(stage.id);
+          equipmentDrops.push(guaranteedDrop);
+        }
+        
         // Mark stage as cleared and update highest stage
         setStages((prev) =>
           prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s))
@@ -417,7 +459,11 @@ const Battle = () => {
           "Gold Coins": Math.floor(Math.random() * 200 + 100),
         });
         
-        toast.success(`⭐ Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP distributed to team!`);
+        let successMsg = `⭐ Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP!`;
+        if (equipmentDrops.length > 0) {
+          successMsg += ` 🎁 ${formatEquipmentDrops(equipmentDrops)}`;
+        }
+        toast.success(successMsg);
       } else {
         toast.error("💀 Defeat! Strengthen your team and try again.");
       }
@@ -841,6 +887,32 @@ const Battle = () => {
               </TabsList>
               
               <TabsContent value="campaign" className="mt-6">
+                {/* Chapter Progress */}
+                <Card className="mb-6 p-6 bg-gradient-to-r from-primary/10 to-accent/10 border-primary/30">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-2xl font-bold gradient-primary bg-clip-text text-transparent">
+                      {getChapterByStage(highestStage + 1)?.name || chapters[0].name}
+                    </h3>
+                    <Badge variant="outline" className="text-sm">
+                      Chapter {getChapterByStage(highestStage + 1)?.id || 1} / 10
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    {getChapterByStage(highestStage + 1)?.description || chapters[0].description}
+                  </p>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-xs">
+                      <span>Progress</span>
+                      <span className="font-bold">Stage {highestStage} / {getChapterByStage(highestStage + 1)?.endStage || 10}</span>
+                    </div>
+                    <Progress 
+                      value={((highestStage - (getChapterByStage(highestStage + 1)?.startStage || 1) + 1) / 
+                              ((getChapterByStage(highestStage + 1)?.endStage || 10) - (getChapterByStage(highestStage + 1)?.startStage || 1) + 1)) * 100} 
+                      className="h-3"
+                    />
+                  </div>
+                </Card>
+                
                 {stages.slice(-1)[0]?.chapterTitle && (
                   <Card className="mb-6 anime-card border-primary/50 p-6">
                     <div className="text-center">
@@ -1044,8 +1116,10 @@ const Battle = () => {
           <div className="grid grid-cols-1 gap-6">
             <IdleBattlePanel 
               currentStage={currentStageProgress}
+              highestStage={highestStage}
               onRewardsEarned={handleIdleRewards}
             />
+            <LevelRewardsPanel />
             <MilestonesPanel />
           </div>
         </div>

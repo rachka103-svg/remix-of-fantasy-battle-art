@@ -8,10 +8,13 @@ import { toast } from "sonner";
 
 interface IdleBattlePanelProps {
   currentStage: number;
+  highestStage: number; // Last cleared stage
   onRewardsEarned: (gems: number, exp: number, materials: any) => void;
 }
 
-const IdleBattlePanel = ({ currentStage, onRewardsEarned }: IdleBattlePanelProps) => {
+const IdleBattlePanel = ({ currentStage, highestStage, onRewardsEarned }: IdleBattlePanelProps) => {
+  // Use highest cleared stage for idle battles
+  const activeStage = Math.max(1, highestStage);
   const [isActive, setIsActive] = useState(true); // Auto-start idle battles
   const [progress, setProgress] = useState(0);
   const [speed, setSpeed] = useState(1);
@@ -29,11 +32,11 @@ const IdleBattlePanel = ({ currentStage, onRewardsEarned }: IdleBattlePanelProps
     const interval = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) {
-          // Battle complete
-          const gemsEarned = 15 + currentStage * 3;
-          const expEarned = 30 + currentStage * 8;
+          // Battle complete - use activeStage (highest cleared)
+          const gemsEarned = 15 + activeStage * 3;
+          const expEarned = 30 + activeStage * 8;
           const materials = {
-            "Gold Coins": 10 + currentStage * 2,
+            "Gold Coins": 10 + activeStage * 2,
             "Enhancement Stones": Math.random() > 0.7 ? 1 : 0,
           };
 
@@ -55,7 +58,7 @@ const IdleBattlePanel = ({ currentStage, onRewardsEarned }: IdleBattlePanelProps
     }, 100);
 
     return () => clearInterval(interval);
-  }, [isActive, speed, currentStage]);
+  }, [isActive, speed, activeStage]);
 
   const handleToggle = () => {
     if (!isActive && battlesCompleted === 0) {
@@ -83,7 +86,7 @@ const IdleBattlePanel = ({ currentStage, onRewardsEarned }: IdleBattlePanelProps
           <FastForward className="w-5 h-5 text-primary" />
           Idle Battle
         </h3>
-        <Badge variant="outline">Stage {currentStage}</Badge>
+        <Badge variant="outline">Stage {activeStage}</Badge>
       </div>
 
       <div className="space-y-4">
