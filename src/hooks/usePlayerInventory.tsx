@@ -196,18 +196,17 @@ export const usePlayerInventory = () => {
       const updatedCards = [...prev.ownedCards];
       const card = { ...updatedCards[cardIndex] };
       
-      // Add EXP and handle leveling using the 'experience' property
+      // Add EXP and handle leveling
       const currentExp = card.experience || 0;
       const newExp = currentExp + exp;
-      const expNeeded = (card.level || 1) * 100; // 100 exp per level
+      const expNeeded = (card.level || 1) * 100;
       
       if (newExp >= expNeeded && card.level < card.maxLevel) {
-        // Level up
+        // Level up - PERMANENT stat increases
         card.level = (card.level || 1) + 1;
         card.experience = newExp - expNeeded;
         
-        // Increase stats on level up (permanently)
-        const statIncrease = Math.floor(card.power * 0.1); // 10% stat increase per level
+        const statIncrease = Math.floor(card.power * 0.1);
         card.power = card.power + statIncrease;
         if (card.stats) {
           card.stats.hp = Math.floor(card.stats.hp * 1.1);
@@ -216,13 +215,44 @@ export const usePlayerInventory = () => {
           card.stats.speed = Math.floor(card.stats.speed * 1.05);
         }
         
-        toast.success(`${card.name} leveled up to ${card.level}!`);
+        toast.success(`${card.name} leveled up to ${card.level}! All stats increased!`, {
+          duration: 4000,
+        });
       } else {
         card.experience = newExp;
       }
       
       updatedCards[cardIndex] = card;
       return { ...prev, ownedCards: updatedCards };
+    });
+  };
+
+  const enhanceCard = (instanceId: string) => {
+    setInventory(prev => {
+      const cardIndex = prev.ownedCards.findIndex(c => c.instanceId === instanceId);
+      if (cardIndex === -1) return prev;
+
+      const updatedCards = [...prev.ownedCards];
+      const card = { ...updatedCards[cardIndex] };
+      
+      // 10% PERMANENT stat increase from enhancement
+      const multiplier = 1.1;
+      card.power = Math.floor(card.power * multiplier);
+      if (card.stats) {
+        card.stats.hp = Math.floor(card.stats.hp * multiplier);
+        card.stats.attack = Math.floor(card.stats.attack * multiplier);
+        card.stats.defense = Math.floor(card.stats.defense * multiplier);
+        card.stats.speed = Math.floor(card.stats.speed * multiplier);
+      }
+      
+      updatedCards[cardIndex] = card;
+      
+      // Deduct materials
+      const newMaterials = { ...prev.materials };
+      newMaterials["Enhancement Stones"] = Math.max(0, (newMaterials["Enhancement Stones"] || 0) - 3);
+      newMaterials["Gold Coins"] = Math.max(0, (newMaterials["Gold Coins"] || 0) - 300);
+      
+      return { ...prev, ownedCards: updatedCards, materials: newMaterials };
     });
   };
 
@@ -265,13 +295,21 @@ export const usePlayerInventory = () => {
       const updatedCards = [...prev.ownedCards];
       const card = { ...updatedCards[cardIndex] };
       
-      // Each duplicate adds 1 star (max 10)
+      // Each duplicate adds 1 star (max 10) - PERMANENT
       const starsToAdd = fodderInstanceIds.length;
       card.stars = Math.min(10, (card.stars || 1) + starsToAdd);
       
-      // Increase power based on stars (permanently)
-      const powerIncrease = Math.floor(card.power * 0.2 * starsToAdd); // 20% per star
-      card.power = card.power + powerIncrease;
+      // 20% PERMANENT power increase per star
+      const multiplier = 1 + (0.2 * starsToAdd);
+      card.power = Math.floor(card.power * multiplier);
+      
+      // Also increase other stats
+      if (card.stats) {
+        card.stats.hp = Math.floor(card.stats.hp * multiplier);
+        card.stats.attack = Math.floor(card.stats.attack * multiplier);
+        card.stats.defense = Math.floor(card.stats.defense * multiplier);
+        card.stats.speed = Math.floor(card.stats.speed * (1 + 0.1 * starsToAdd));
+      }
       
       updatedCards[cardIndex] = card;
       
@@ -329,6 +367,7 @@ export const usePlayerInventory = () => {
     addCard,
     removeCard,
     evolveCard,
+    enhanceCard,
     addMaterials,
     removeMaterials,
     addGems,

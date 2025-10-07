@@ -24,7 +24,7 @@ const Gallery = () => {
   const [showAIEditor, setShowAIEditor] = useState(false);
   const [aiEditMode, setAIEditMode] = useState<"generate" | "edit">("generate");
   
-  const { inventory, addCard, removeCard, addMaterials, removeMaterials, hasCard, evolveCard, getDuplicates } = usePlayerInventory();
+  const { inventory, addCard, removeCard, addMaterials, removeMaterials, hasCard, evolveCard, enhanceCard, getDuplicates } = usePlayerInventory();
 
 
   const filteredByRarity = filter === "All"
@@ -48,17 +48,13 @@ const Gallery = () => {
   const handleEvolve = (instanceId: string, fodderInstanceIds: string[]) => {
     evolveCard(instanceId, fodderInstanceIds);
     setEvolutionCharacter(null);
+    toast.success("Evolution complete! All stats permanently increased!");
   };
 
-  const handleEnhance = (characterId: string, materials?: { [key: string]: number }, sacrificeCards?: Character[]) => {
-    if (materials) {
-      removeMaterials(materials);
-      toast.success("Character enhanced with materials!");
-    } else if (sacrificeCards && sacrificeCards.length > 0) {
-      sacrificeCards.forEach(card => removeCard(card.id));
-      toast.success(`Character enhanced by sacrificing ${sacrificeCards.length} cards!`);
-    }
+  const handleEnhance = (instanceId: string) => {
+    enhanceCard(instanceId);
     setEnhancementCharacter(null);
+    toast.success("Enhancement complete! All stats permanently increased!");
   };
 
   const handleSellCard = (character: Character) => {
@@ -240,7 +236,6 @@ const Gallery = () => {
           isOpen={true}
           onClose={() => setEnhancementCharacter(null)}
           onEnhance={handleEnhance}
-          availableCharacters={inventory.ownedCards.filter(c => c.id !== enhancementCharacter.id)}
           materials={inventory.materials}
         />
       )}
