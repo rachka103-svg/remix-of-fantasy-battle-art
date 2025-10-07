@@ -4,6 +4,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { GameLoadingScreen } from "@/components/GameLoadingScreen";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useServerSelection } from "@/hooks/useServerSelection";
+import { ServerSelection } from "@/components/ServerSelection";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -13,18 +15,20 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const { user, loading } = useAuth();
   const location = useLocation();
   const [syncing, setSyncing] = useState(false);
+  const { selectedServerId, servers, loading: serverLoading, selectServer, hasSelectedServer } = useServerSelection(user?.id);
 
   useEffect(() => {
     const syncPlayerData = async () => {
-      if (!user || syncing) return;
+      if (!user || syncing || !selectedServerId) return;
 
       setSyncing(true);
       try {
-        // Check and sync player stats
+        // Check and sync player stats for this server
         const { data: stats, error } = await supabase
           .from("player_stats")
           .select("*")
           .eq("user_id", user.id)
+          .eq("server_id", selectedServerId)
           .maybeSingle();
 
         if (error && error.code !== "PGRST116") {
@@ -39,6 +43,7 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
             .from("player_stats")
             .insert({
               user_id: user.id,
+              server_id: selectedServerId,
               level: 1,
               experience: 0,
               gems: 500,
@@ -57,11 +62,12 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
           }
         }
 
-        // Verify card inventory integrity
+        // Verify card inventory integrity for this server
         const { data: cards, error: cardsError } = await supabase
           .from("card_inventory")
           .select("*")
-          .eq("user_id", user.id);
+          .eq("user_id", user.id)
+          .eq("server_id", selectedServerId);
 
         if (cardsError) {
           console.error("Error loading card inventory:", cardsError);
@@ -95,16 +101,21 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     };
 
     syncPlayerData();
-  }, [user]);
+  }, [user, selectedServerId]);
 
-  // Show loading screen while checking auth
-  if (loading || syncing) {
+  // Show loading screen while checking auth or server
+  if (loading || serverLoading || syncing) {
     return <GameLoadingScreen onLoadComplete={() => {}} />;
   }
 
-  // Redirect to auth if not logged in
+  // Redirect to home if not logged in
   if (!user) {
-    return <Navigate to="/auth" state={{ from: location }} replace />;
+    return <Navigate to="/" state={{ from: location }} replace />;
+  }
+
+  // Show server selection if no server is selected
+  if (!hasSelectedServer) {
+    return <ServerSelection servers={servers} onSelectServer={selectServer} />;
   }
 
   // Render protected content

@@ -23,6 +23,7 @@ export type Database = {
           instance_id: string
           level: number | null
           power: number
+          server_id: string | null
           stars: number | null
           stats: Json | null
           updated_at: string | null
@@ -36,6 +37,7 @@ export type Database = {
           instance_id: string
           level?: number | null
           power: number
+          server_id?: string | null
           stars?: number | null
           stats?: Json | null
           updated_at?: string | null
@@ -49,12 +51,21 @@ export type Database = {
           instance_id?: string
           level?: number | null
           power?: number
+          server_id?: string | null
           stars?: number | null
           stats?: Json | null
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "card_inventory_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "servers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       character_evolutions: {
         Row: {
@@ -62,6 +73,7 @@ export type Database = {
           created_at: string | null
           evolution_level: number | null
           id: string
+          server_id: string | null
           updated_at: string | null
           user_id: string
         }
@@ -70,6 +82,7 @@ export type Database = {
           created_at?: string | null
           evolution_level?: number | null
           id?: string
+          server_id?: string | null
           updated_at?: string | null
           user_id: string
         }
@@ -78,10 +91,19 @@ export type Database = {
           created_at?: string | null
           evolution_level?: number | null
           id?: string
+          server_id?: string | null
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "character_evolutions_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "servers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       game_events: {
         Row: {
@@ -129,6 +151,7 @@ export type Database = {
           level: number | null
           position: Json | null
           score: number | null
+          server_id: string | null
           settings: Json | null
           updated_at: string | null
           user_id: string
@@ -142,6 +165,7 @@ export type Database = {
           level?: number | null
           position?: Json | null
           score?: number | null
+          server_id?: string | null
           settings?: Json | null
           updated_at?: string | null
           user_id: string
@@ -155,11 +179,20 @@ export type Database = {
           level?: number | null
           position?: Json | null
           score?: number | null
+          server_id?: string | null
           settings?: Json | null
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "game_progress_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "servers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       milestones: {
         Row: {
@@ -170,6 +203,7 @@ export type Database = {
           id: string
           milestone_type: string
           milestone_value: number
+          server_id: string | null
           user_id: string
         }
         Insert: {
@@ -180,6 +214,7 @@ export type Database = {
           id?: string
           milestone_type: string
           milestone_value: number
+          server_id?: string | null
           user_id: string
         }
         Update: {
@@ -190,9 +225,50 @@ export type Database = {
           id?: string
           milestone_type?: string
           milestone_value?: number
+          server_id?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "milestones_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "servers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_servers: {
+        Row: {
+          created_at: string | null
+          id: string
+          last_login: string | null
+          server_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          last_login?: string | null
+          server_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          last_login?: string | null
+          server_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_servers_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "servers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       player_stats: {
         Row: {
@@ -205,6 +281,7 @@ export type Database = {
           pvp_losses: number | null
           pvp_rating: number | null
           pvp_wins: number | null
+          server_id: string | null
           total_battles: number | null
           total_gems: number | null
           total_power: number | null
@@ -222,6 +299,7 @@ export type Database = {
           pvp_losses?: number | null
           pvp_rating?: number | null
           pvp_wins?: number | null
+          server_id?: string | null
           total_battles?: number | null
           total_gems?: number | null
           total_power?: number | null
@@ -239,6 +317,7 @@ export type Database = {
           pvp_losses?: number | null
           pvp_rating?: number | null
           pvp_wins?: number | null
+          server_id?: string | null
           total_battles?: number | null
           total_gems?: number | null
           total_power?: number | null
@@ -246,7 +325,15 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "player_stats_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "servers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -314,6 +401,33 @@ export type Database = {
           player2_id?: string
           player2_team?: Json
           winner_id?: string | null
+        }
+        Relationships: []
+      }
+      servers: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          max_players: number | null
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_players?: number | null
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_players?: number | null
+          name?: string
         }
         Relationships: []
       }
