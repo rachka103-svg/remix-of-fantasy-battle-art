@@ -237,55 +237,70 @@ const Battle = () => {
 
     setSelectedStage(stage);
     
-    // Perform instant power-based battle
-    const playerBattleTeam = playerTeam.map((char) =>
-      convertToBattleCharacter(char)
-    );
-    const enemyBattleTeam = generateEnemyTeam(stage.id, stage.enemies, 1.0);
-
-    const result = performPowerBasedBattle(playerBattleTeam, enemyBattleTeam);
-
-    if (result.victory) {
-      // Victory - distribute rewards
-      const stageRewards = stage.rewards;
-      addGems(stageRewards.gems);
-      
-      // Distribute EXP equally to all team members
-      const expPerCard = Math.floor(stageRewards.exp / playerTeam.length);
-      playerTeam.forEach(card => {
-        addExpToCard(card.id, expPerCard);
-      });
-      
-      // Mark stage as cleared
-      setStages((prev) =>
-        prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s))
-      );
-      
-      // Add materials
-      addMaterials({
-        "Enhancement Stones": Math.floor(Math.random() * 3 + 1),
-        "Gold Coins": Math.floor(Math.random() * 200 + 100),
-      });
-      
-      toast.success(`⭐ Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP distributed to team!`);
-    } else {
-      toast.error("💀 Defeat! Strengthen your team and try again.");
-    }
-
-    // Show battle logs
+    // Show cinematic battle intro
     setBattle({
       active: true,
       stage,
-      playerHP: result.victory ? 75 : 0,
-      enemyHP: result.victory ? 0 : 75,
+      playerHP: 100,
+      enemyHP: 100,
       turn: 1,
-      log: result.logs.map(l => `${l.attacker}: ${l.action}`),
+      log: ["Battle starting..."],
     });
 
+    // Wait for cinematic animation
     setTimeout(() => {
-      setBattle({ ...battle, active: false, log: [] });
-      setSelectedStage(null);
-    }, 3000);
+      // Perform instant power-based battle
+      const playerBattleTeam = playerTeam.map((char) =>
+        convertToBattleCharacter(char)
+      );
+      const enemyBattleTeam = generateEnemyTeam(stage.id, stage.enemies, 1.0);
+
+      const result = performPowerBasedBattle(playerBattleTeam, enemyBattleTeam);
+
+      if (result.victory) {
+        // Victory - distribute rewards
+        const stageRewards = stage.rewards;
+        addGems(stageRewards.gems);
+        
+        // Distribute EXP equally to all team members using instanceId
+        const expPerCard = Math.floor(stageRewards.exp / playerTeam.length);
+        playerTeam.forEach(card => {
+          if (card.instanceId) {
+            addExpToCard(card.instanceId, expPerCard);
+          }
+        });
+        
+        // Mark stage as cleared
+        setStages((prev) =>
+          prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s))
+        );
+        
+        // Add materials
+        addMaterials({
+          "Enhancement Stones": Math.floor(Math.random() * 3 + 1),
+          "Gold Coins": Math.floor(Math.random() * 200 + 100),
+        });
+        
+        toast.success(`⭐ Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP distributed to team!`);
+      } else {
+        toast.error("💀 Defeat! Strengthen your team and try again.");
+      }
+
+      // Update battle with results
+      setBattle({
+        active: true,
+        stage,
+        playerHP: result.victory ? 75 : 0,
+        enemyHP: result.victory ? 0 : 75,
+        turn: 2,
+        log: result.logs.map(l => `${l.attacker}: ${l.action}`),
+      });
+
+      setTimeout(() => {
+        setBattle({ active: false, stage: null, playerHP: 100, enemyHP: 100, turn: 1, log: [] });
+        setSelectedStage(null);
+      }, 4000);
+    }, 3000); // 3 second cinematic delay
   };
 
   const startBossBattle = (boss: Boss) => {
@@ -322,46 +337,63 @@ const Battle = () => {
               </Badge>
             </div>
 
-            {/* Battle Arena */}
-            <div className="grid grid-cols-2 gap-8 mb-8 max-w-6xl mx-auto">
-              {/* Player Side */}
-              <Card className="p-4 gradient-card">
+            {/* Battle Arena with Cinematic Animation */}
+            <div className="grid grid-cols-2 gap-8 mb-8 max-w-6xl mx-auto relative">
+              {/* Player Side - Slides in from left */}
+              <Card className={`p-4 gradient-card transition-all duration-1000 ${
+                battle.turn === 1 ? "translate-x-[-200%] opacity-0" : "translate-x-0 opacity-100"
+              }`}>
                 <div className="text-center mb-3">
                   <h3 className="text-lg font-bold text-primary mb-2">Your Team</h3>
-                  <Progress value={battle.playerHP} className="h-3 mb-2" />
-                  <div className="flex items-center justify-center gap-2 font-bold">
-                    <Heart className="w-4 h-4 text-red-500" />
-                    {battle.playerHP.toFixed(0)}%
-                  </div>
+                  {battle.turn > 1 && (
+                    <>
+                      <div className="mb-2 flex items-center justify-center gap-2">
+                        <Zap className="w-6 h-6 text-amber-500" />
+                        <span className="text-3xl font-bold animate-pulse">
+                          {playerTeam.reduce((sum, char) => sum + char.power, 0)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Total Power</p>
+                    </>
+                  )}
                 </div>
-                {playerTeam.length > 0 ? (
+                {playerTeam.length > 0 && (
                   <BattleFormation 
                     team={playerTeam.map(char => convertToBattleCharacter(char))} 
                     isPlayer={true}
                   />
-                ) : (
-                  <div className="flex justify-center py-8">
-                    <Users className="w-16 h-16 text-muted-foreground/50" />
-                  </div>
                 )}
               </Card>
 
-              {/* Enemy Side */}
-              <Card className="p-4 gradient-card">
-                <div className="text-center mb-3">
-                  <h3 className="text-lg font-bold text-destructive mb-2">Enemy Forces</h3>
-                  <Progress value={battle.enemyHP} className="h-3 mb-2" />
-                  <div className="flex items-center justify-center gap-2 font-bold">
-                    <Heart className="w-4 h-4 text-red-500" />
-                    {battle.enemyHP.toFixed(0)}%
+              {/* VS indicator appears after teams slide in */}
+              {battle.turn > 1 && (
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+                  <div className="bg-gradient-to-r from-primary to-secondary text-white text-4xl font-bold px-8 py-4 rounded-full shadow-2xl animate-scale-in">
+                    VS
                   </div>
                 </div>
-                {battle.stage?.enemyTeam && battle.stage.enemyTeam.length > 0 ? (
+              )}
+
+              {/* Enemy Side - Slides in from right */}
+              <Card className={`p-4 gradient-card transition-all duration-1000 ${
+                battle.turn === 1 ? "translate-x-[200%] opacity-0" : "translate-x-0 opacity-100"
+              }`}>
+                <div className="text-center mb-3">
+                  <h3 className="text-lg font-bold text-destructive mb-2">Enemy Forces</h3>
+                  {battle.turn > 1 && battle.stage?.enemyTeam && (
+                    <>
+                      <div className="mb-2 flex items-center justify-center gap-2">
+                        <Skull className="w-6 h-6 text-destructive" />
+                        <span className="text-3xl font-bold animate-pulse">
+                          {battle.stage.enemyTeam.reduce((sum: number, char: any) => sum + (char.power || 1000), 0)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Total Power</p>
+                    </>
+                  )}
+                </div>
+                {battle.stage?.enemyTeam && battle.stage.enemyTeam.length > 0 && (
                   <EnemyFormation enemies={battle.stage.enemyTeam} />
-                ) : (
-                  <div className="flex justify-center py-8">
-                    <Swords className="w-24 h-24 text-destructive animate-pulse" />
-                  </div>
                 )}
               </Card>
             </div>

@@ -1,152 +1,162 @@
 import { useState } from "react";
-import { Character } from "@/types/character";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Sparkles, ArrowRight } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Character } from "@/types/character";
+import { Star, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 
 interface EvolutionModalProps {
-  character: Character;
+  character: Character | null;
   isOpen: boolean;
   onClose: () => void;
-  onEvolve: (characterId: string) => void;
+  onEvolve: (instanceId: string, fodderInstanceIds: string[]) => void;
+  duplicates: Character[];
 }
 
-export const EvolutionModal = ({ character, isOpen, onClose, onEvolve }: EvolutionModalProps) => {
-  const [isEvolving, setIsEvolving] = useState(false);
-  const { toast } = useToast();
+export const EvolutionModal = ({
+  character,
+  isOpen,
+  onClose,
+  onEvolve,
+  duplicates,
+}: EvolutionModalProps) => {
+  const [selectedFodder, setSelectedFodder] = useState<string[]>([]);
 
-  const canEvolve = character.level >= 5;
-  const evolutionCost = 500 * (character.level / 5);
+  if (!character) return null;
 
-  const handleEvolve = async () => {
-    if (!canEvolve) {
-      toast({
-        title: "Cannot Evolve",
-        description: `${character.name} must be at least level 5 to evolve.`,
-        variant: "destructive",
-      });
+  const availableFodder = duplicates.filter(d => d.instanceId !== character.instanceId);
+  const currentStars = character.stars || 1;
+  const maxStars = 10;
+  const canEvolve = currentStars < maxStars && selectedFodder.length > 0;
+  const newStars = Math.min(maxStars, currentStars + selectedFodder.length);
+
+  const toggleFodder = (instanceId: string) => {
+    if (currentStars + selectedFodder.length >= maxStars && !selectedFodder.includes(instanceId)) {
+      toast.error("Maximum stars reached!");
       return;
     }
+    
+    setSelectedFodder(prev =>
+      prev.includes(instanceId)
+        ? prev.filter(id => id !== instanceId)
+        : [...prev, instanceId]
+    );
+  };
 
-    setIsEvolving(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      // Check if evolution record exists
-      const { data: existingEvolution } = await supabase
-        .from("character_evolutions")
-        .select("*")
-        .eq("user_id", user.id)
-        .eq("character_id", character.id)
-        .maybeSingle();
-
-      const newEvolutionLevel = (existingEvolution?.evolution_level || 0) + 1;
-
-      if (existingEvolution) {
-        await supabase
-          .from("character_evolutions")
-          .update({ evolution_level: newEvolutionLevel })
-          .eq("id", existingEvolution.id);
-      } else {
-        await supabase
-          .from("character_evolutions")
-          .insert({
-            user_id: user.id,
-            character_id: character.id,
-            evolution_level: 1,
-          });
-      }
-
-      toast({
-        title: "Evolution Successful!",
-        description: `${character.name} has evolved to level ${newEvolutionLevel}! Stats increased by 20%!`,
-      });
-
-      onEvolve(character.id);
-      onClose();
-    } catch (error) {
-      console.error("Evolution error:", error);
-      toast({
-        title: "Evolution Failed",
-        description: "An error occurred during evolution.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsEvolving(false);
-    }
+  const handleEvolve = () => {
+    if (!canEvolve || !character.instanceId) return;
+    
+    onEvolve(character.instanceId, selectedFodder);
+    toast.success(`${character.name} evolved to ${newStars} stars! ⭐`);
+    setSelectedFodder([]);
+    onClose();
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-2xl">
-            <Sparkles className="w-6 h-6 text-primary" />
-            Character Evolution
-          </DialogTitle>
+          <DialogTitle className="text-2xl font-bold">Evolution System</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6">
-          <div className="flex items-center justify-center gap-8">
-            <div className="text-center">
+          {/* Current Character */}
+          <Card className="p-4 bg-gradient-to-br from-primary/20 to-secondary/20">
+            <div className="flex items-center gap-4">
               <img
                 src={character.image}
                 alt={character.name}
-                className="w-32 h-32 rounded-lg object-cover mb-2"
+                className="w-24 h-32 object-cover rounded-lg"
               />
-              <p className="font-semibold">{character.name}</p>
-              <Badge variant="outline">Current</Badge>
-            </div>
-
-            <ArrowRight className="w-8 h-8 text-primary" />
-
-            <div className="text-center">
-              <div className="w-32 h-32 rounded-lg bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center mb-2 border-2 border-primary">
-                <Sparkles className="w-16 h-16 text-primary animate-pulse" />
+              <div className="flex-1">
+                <h3 className="font-bold text-xl mb-2">{character.name}</h3>
+                <div className="flex items-center gap-2 mb-2">
+                  {Array.from({ length: currentStars }).map((_, i) => (
+                    <Star key={i} className="w-5 h-5 fill-amber-400 text-amber-400" />
+                  ))}
+                  {currentStars < maxStars && (
+                    <>
+                      <span className="text-muted-foreground mx-2">→</span>
+                      {Array.from({ length: newStars }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-5 h-5 ${
+                            i < currentStars
+                              ? "fill-amber-400 text-amber-400"
+                              : "fill-amber-400/50 text-amber-400/50"
+                          }`}
+                        />
+                      ))}
+                    </>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Power: {character.power} → {character.power + Math.floor(character.power * 0.2 * selectedFodder.length)}
+                </p>
               </div>
-              <p className="font-semibold">{character.name} ★</p>
-              <Badge className="bg-primary">Evolved</Badge>
             </div>
+          </Card>
+
+          {/* Instructions */}
+          <div className="bg-card/50 p-4 rounded-lg">
+            <p className="text-sm text-muted-foreground">
+              Select duplicate cards to use as evolution material. Each duplicate adds 1 star (max 10 stars).
+              Stars increase your card's power by 20% per evolution.
+            </p>
           </div>
 
-          <div className="bg-card p-4 rounded-lg space-y-2">
-            <h3 className="font-semibold text-lg">Evolution Benefits:</h3>
-            <ul className="space-y-1 text-sm text-muted-foreground">
-              <li>• +20% to all base stats</li>
-              <li>• New visual effects and border</li>
-              <li>• Increased skill power</li>
-              <li>• Higher evolution level unlocks unique abilities</li>
-            </ul>
-          </div>
-
-          <div className="bg-card p-4 rounded-lg space-y-2">
-            <h3 className="font-semibold">Requirements:</h3>
-            <div className="flex justify-between items-center">
-              <span className="text-sm">Level Requirement:</span>
-              <Badge variant={canEvolve ? "default" : "destructive"}>
-                {character.level} / 5
-              </Badge>
+          {/* Available Duplicates */}
+          {availableFodder.length > 0 ? (
+            <div>
+              <h4 className="font-semibold mb-3">
+                Available Duplicates ({availableFodder.length})
+              </h4>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {availableFodder.map((fodder) => (
+                  <Card
+                    key={fodder.instanceId}
+                    className={`p-3 cursor-pointer transition-all ${
+                      selectedFodder.includes(fodder.instanceId!)
+                        ? "ring-2 ring-primary bg-primary/20"
+                        : "hover:bg-accent/50"
+                    }`}
+                    onClick={() => toggleFodder(fodder.instanceId!)}
+                  >
+                    <img
+                      src={fodder.image}
+                      alt={fodder.name}
+                      className="w-full aspect-[3/4] object-cover rounded mb-2"
+                    />
+                    <p className="text-xs font-semibold truncate">{fodder.name}</p>
+                    <div className="flex items-center gap-1 mt-1">
+                      {Array.from({ length: fodder.stars || 1 }).map((_, i) => (
+                        <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
+                      ))}
+                    </div>
+                  </Card>
+                ))}
+              </div>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm">Evolution Cost:</span>
-              <span className="text-sm font-semibold">{Math.floor(evolutionCost)} Gems</span>
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>No duplicate cards available for evolution.</p>
+              <p className="text-sm mt-2">Obtain duplicates through summoning!</p>
             </div>
-          </div>
+          )}
 
+          {/* Actions */}
           <div className="flex gap-3">
             <Button variant="outline" onClick={onClose} className="flex-1">
               Cancel
             </Button>
             <Button
               onClick={handleEvolve}
-              disabled={!canEvolve || isEvolving}
-              className="flex-1"
+              disabled={!canEvolve}
+              className="flex-1 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600"
             >
-              {isEvolving ? "Evolving..." : "Evolve Character"}
+              <Sparkles className="w-4 h-4 mr-2" />
+              Evolve ({selectedFodder.length} duplicates)
             </Button>
           </div>
         </div>

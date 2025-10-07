@@ -3,22 +3,34 @@ import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
 
 export interface PlayerInventory {
-  ownedCards: Character[];
+  ownedCards: Character[]; // All card instances including duplicates
   materials: { [key: string]: number };
   gems: number;
 }
 
+// Generate unique instance ID
+const generateInstanceId = () => `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
 const STORAGE_KEY = "playerInventory";
 
-const getDefaultInventory = (): PlayerInventory => ({
-  ownedCards: historicalCharacters.slice(0, 20), // Start with first 20 characters
-  materials: {
-    "Gold Coins": 1000,
-    "Enhancement Stones": 50,
-    "Skill Books": 5,
-  },
-  gems: 500,
-});
+const getDefaultInventory = (): PlayerInventory => {
+  // Give each starting card a unique instance
+  const startingCards = historicalCharacters.slice(0, 20).map(char => ({
+    ...char,
+    instanceId: generateInstanceId(),
+    stars: 1, // Start with 1 star
+  }));
+  
+  return {
+    ownedCards: startingCards,
+    materials: {
+      "Gold Coins": 1000,
+      "Enhancement Stones": 50,
+      "Skill Books": 5,
+    },
+    gems: 500,
+  };
+};
 
 export const usePlayerInventory = () => {
   const [inventory, setInventory] = useState<PlayerInventory>(() => {
@@ -26,13 +38,8 @@ export const usePlayerInventory = () => {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        // Reconstruct Character objects from IDs
-        const ownedCards = parsed.ownedCardIds?.map((id: string) => 
-          historicalCharacters.find(c => c.id === id)
-        ).filter(Boolean) as Character[] || [];
-        
         return {
-          ownedCards,
+          ownedCards: parsed.ownedCards || [],
           materials: parsed.materials || {},
           gems: parsed.gems || 0,
         };
@@ -46,29 +53,27 @@ export const usePlayerInventory = () => {
 
   // Save to localStorage whenever inventory changes
   useEffect(() => {
-    const toSave = {
-      ownedCardIds: inventory.ownedCards.map(c => c.id),
-      materials: inventory.materials,
-      gems: inventory.gems,
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory));
   }, [inventory]);
 
   const addCard = (character: Character) => {
     setInventory(prev => {
-      if (prev.ownedCards.find(c => c.id === character.id)) {
-        return prev; // Already owned
-      }
+      // Always add as new instance (even if duplicate)
+      const newCard = {
+        ...character,
+        instanceId: generateInstanceId(),
+        stars: character.stars || 1,
+      };
       return {
         ...prev,
-        ownedCards: [...prev.ownedCards, character],
+        ownedCards: [...prev.ownedCards, newCard],
       };
     });
   };
 
-  const addExpToCard = (cardId: string, exp: number) => {
+  const addExpToCard = (instanceId: string, exp: number) => {
     setInventory(prev => {
-      const cardIndex = prev.ownedCards.findIndex(c => c.id === cardId);
+      const cardIndex = prev.ownedCards.findIndex(c => c.instanceId === instanceId);
       if (cardIndex === -1) return prev;
 
       const updatedCards = [...prev.ownedCards];
@@ -102,11 +107,36 @@ export const usePlayerInventory = () => {
     });
   };
 
-  const removeCard = (characterId: string) => {
+  const removeCard = (instanceId: string) => {
     setInventory(prev => ({
       ...prev,
-      ownedCards: prev.ownedCards.filter(c => c.id !== characterId),
+      ownedCards: prev.ownedCards.filter(c => c.instanceId !== instanceId),
     }));
+  };
+
+  const evolveCard = (instanceId: string, fodderInstanceIds: string[]) => {
+    setInventory(prev => {
+      const cardIndex = prev.ownedCards.findIndex(c => c.instanceId === instanceId);
+      if (cardIndex === -1) return prev;
+
+      const updatedCards = [...prev.ownedCards];
+      const card = { ...updatedCards[cardIndex] };
+      
+      // Each duplicate adds 1 star (max 10)
+      const starsToAdd = fodderInstanceIds.length;
+      card.stars = Math.min(10, (card.stars || 1) + starsToAdd);
+      
+      // Increase power based on stars
+      const powerIncrease = Math.floor(card.power * 0.2 * starsToAdd); // 20% per star
+      card.power = card.power + powerIncrease;
+      
+      updatedCards[cardIndex] = card;
+      
+      // Remove fodder cards
+      const filteredCards = updatedCards.filter(c => !fodderInstanceIds.includes(c.instanceId!));
+      
+      return { ...prev, ownedCards: filteredCards };
+    });
   };
 
   const addMaterials = (materials: { [key: string]: number }) => {
@@ -147,15 +177,21 @@ export const usePlayerInventory = () => {
     return inventory.ownedCards.some(c => c.id === characterId);
   };
 
+  const getDuplicates = (cardId: string) => {
+    return inventory.ownedCards.filter(c => c.id === cardId);
+  };
+
   return {
     inventory,
     addCard,
     removeCard,
+    evolveCard,
     addMaterials,
     removeMaterials,
     addGems,
     removeGems,
     addExpToCard,
     hasCard,
+    getDuplicates,
   };
 };

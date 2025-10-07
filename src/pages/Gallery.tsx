@@ -24,7 +24,7 @@ const Gallery = () => {
   const [showAIEditor, setShowAIEditor] = useState(false);
   const [aiEditMode, setAIEditMode] = useState<"generate" | "edit">("generate");
   
-  const { inventory, addCard, removeCard, addMaterials, removeMaterials, hasCard } = usePlayerInventory();
+  const { inventory, addCard, removeCard, addMaterials, removeMaterials, hasCard, evolveCard, getDuplicates } = usePlayerInventory();
 
 
   const filteredByRarity = filter === "All"
@@ -45,8 +45,8 @@ const Gallery = () => {
     toast.info(`Equipment management for ${slot} coming soon!`);
   };
 
-  const handleEvolve = (characterId: string) => {
-    toast.success("Character evolved!");
+  const handleEvolve = (instanceId: string, fodderInstanceIds: string[]) => {
+    evolveCard(instanceId, fodderInstanceIds);
     setEvolutionCharacter(null);
   };
 
@@ -230,6 +230,7 @@ const Gallery = () => {
           isOpen={true}
           onClose={() => setEvolutionCharacter(null)}
           onEvolve={handleEvolve}
+          duplicates={getDuplicates(evolutionCharacter.id)}
         />
       )}
 

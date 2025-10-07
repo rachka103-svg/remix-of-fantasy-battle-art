@@ -101,6 +101,7 @@ export const AIAssetEditor = ({
       image: generatedImage!,
       level: 1,
       maxLevel: rarity === "Legendary" ? 100 : rarity === "Epic" ? 80 : rarity === "Rare" ? 60 : 40,
+      stars: 1, // Default stars
       experience: 0,
       skills: getSkillsForRole(role, rarity),
       equipment: {},

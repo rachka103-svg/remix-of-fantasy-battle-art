@@ -29,6 +29,7 @@ export interface Equipment {
 
 export interface Character {
   id: string;
+  instanceId?: string; // Unique instance ID for duplicates
   name: string;
   rarity: Rarity;
   class: string;
@@ -38,6 +39,7 @@ export interface Character {
   image: string;
   level: number;
   maxLevel: number;
+  stars: number; // Evolution stars (1-10)
   experience: number;
   skills: Skill[];
   uniqueAbility?: Skill;
