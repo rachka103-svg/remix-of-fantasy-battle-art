@@ -66,15 +66,15 @@ export const usePlayerInventory = () => {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory));
     
-    // Debounced auto-save to database
-    const timeoutId = setTimeout(async () => {
+    // Immediate save to database (no debounce to prevent data loss)
+    const saveData = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         await saveToDatabase(user.id);
       }
-    }, 500); // Save 500ms after last change
+    };
     
-    return () => clearTimeout(timeoutId);
+    saveData();
   }, [inventory]);
 
   // Load from database on mount if authenticated
@@ -108,30 +108,33 @@ export const usePlayerInventory = () => {
         }));
       }
 
-      // Load card inventory
+      // Load card inventory - rebuild entire collection from database
       const { data: cards } = await supabase
         .from("card_inventory")
         .select("*")
         .eq("user_id", userId);
 
       if (cards && cards.length > 0) {
-        setInventory(prev => {
-          const cardMap = new Map(prev.ownedCards.map(c => [c.instanceId, c]));
+        // Rebuild cards from database
+        const dbCards = cards.map(dbCard => {
+          const baseChar = historicalCharacters.find(c => c.id === dbCard.card_id);
+          if (!baseChar) return null;
           
-          cards.forEach(dbCard => {
-            const card = cardMap.get(dbCard.instance_id);
-            if (card) {
-              // Update with database values
-              card.level = dbCard.level;
-              card.experience = dbCard.experience;
-              card.stars = dbCard.stars;
-              card.power = dbCard.power;
-              card.stats = dbCard.stats as any;
-            }
-          });
-          
-          return { ...prev, ownedCards: Array.from(cardMap.values()) };
-        });
+          return {
+            ...baseChar,
+            instanceId: dbCard.instance_id,
+            level: dbCard.level,
+            experience: dbCard.experience,
+            stars: dbCard.stars,
+            power: dbCard.power,
+            stats: dbCard.stats as any,
+          };
+        }).filter(Boolean) as Character[];
+        
+        setInventory(prev => ({
+          ...prev,
+          ownedCards: dbCards,
+        }));
       }
     } catch (error) {
       console.error("Error syncing with database:", error);

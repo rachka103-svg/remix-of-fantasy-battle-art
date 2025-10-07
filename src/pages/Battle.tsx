@@ -76,7 +76,7 @@ interface BattleState {
 
 const Battle = () => {
   const { inventory, addMaterials, addGems, addExpToCard, addExpToPlayer } = usePlayerInventory();
-  const [stages, setStages] = useState<Stage[]>(initialStages);
+  const [stages, setStages] = useState<Stage[]>([]);
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
   const [offlineRewards, setOfflineRewards] = useState<any>(null);
   const [currentStageProgress, setCurrentStageProgress] = useState(1);
@@ -84,21 +84,46 @@ const Battle = () => {
   const [isGeneratingStage, setIsGeneratingStage] = useState(false);
   const [selectedTowerCharacter, setSelectedTowerCharacter] = useState<Character | null>(null);
   const [showTowerCharacterSelect, setShowTowerCharacterSelect] = useState(false);
+  const [highestStage, setHighestStage] = useState(1);
 
-  // Load saved team
+  // Load saved data from cloud
   useEffect(() => {
-    const savedTeam = localStorage.getItem("savedTeam");
-    if (savedTeam) {
-      try {
-        const teamIds = JSON.parse(savedTeam);
-        const team = teamIds.map((id: string) => 
-          historicalCharacters.find(c => c.id === id)
-        ).filter(Boolean) as Character[];
-        setPlayerTeam(team);
-      } catch (e) {
-        console.error("Failed to load team", e);
+    const loadData = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (user) {
+        // Load player stats including highest stage
+        const { data: stats } = await supabase
+          .from("player_stats")
+          .select("*")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        
+        if (stats) {
+          setHighestStage(stats.highest_stage || 1);
+          setCurrentStageProgress(stats.highest_stage || 1);
+        }
       }
-    }
+      
+      // Load saved team
+      const savedTeam = localStorage.getItem("savedTeam");
+      if (savedTeam) {
+        try {
+          const teamIds = JSON.parse(savedTeam);
+          const team = teamIds.map((id: string) => 
+            inventory.ownedCards.find(c => c.id === id) || historicalCharacters.find(c => c.id === id)
+          ).filter(Boolean) as Character[];
+          setPlayerTeam(team);
+        } catch (e) {
+          console.error("Failed to load team", e);
+        }
+      }
+      
+      // Initialize stages
+      setStages(initialStages);
+    };
+    
+    loadData();
   }, []);
   
   const [battle, setBattle] = useState<BattleState>({
@@ -222,6 +247,18 @@ const Battle = () => {
     }
   };
 
+  const saveHighestStage = async (stage: number) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase
+        .from("player_stats")
+        .upsert({
+          user_id: user.id,
+          highest_stage: stage,
+        });
+    }
+  };
+
   const handleIdleRewards = (gemsEarned: number, expEarned: number, materialsEarned: any) => {
     addGems(gemsEarned);
     addMaterials(materialsEarned);
@@ -256,6 +293,13 @@ const Battle = () => {
       });
       
       setStages((prev) => prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s)));
+      
+      // Update highest stage
+      if (stage.id > highestStage) {
+        setHighestStage(stage.id);
+        saveHighestStage(stage.id);
+      }
+      
       addMaterials({
         "Enhancement Stones": Math.floor(Math.random() * 3 + 1),
         "Gold Coins": Math.floor(Math.random() * 200 + 100),
@@ -311,10 +355,16 @@ const Battle = () => {
           }
         });
         
-        // Mark stage as cleared
+        // Mark stage as cleared and update highest stage
         setStages((prev) =>
           prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s))
         );
+        
+        // Update highest stage
+        if (stage.id > highestStage) {
+          setHighestStage(stage.id);
+          saveHighestStage(stage.id);
+        }
         
         // Add materials
         addMaterials({
