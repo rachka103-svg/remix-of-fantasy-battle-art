@@ -44,17 +44,31 @@ interface Stage {
   isTower?: boolean;
 }
 
+const generateStageEnemies = (stageId: number, enemyCount: number): Character[] => {
+  // Generate random enemies from historical characters
+  const availableEnemies = [...historicalCharacters];
+  const enemies: Character[] = [];
+  
+  for (let i = 0; i < enemyCount; i++) {
+    const randomIndex = Math.floor(Math.random() * availableEnemies.length);
+    enemies.push(availableEnemies[randomIndex]);
+    availableEnemies.splice(randomIndex, 1);
+  }
+  
+  return enemies;
+};
+
 const initialStages: Stage[] = [
-  { id: 1, name: "Mystic Forest", difficulty: "Easy", enemies: 3, recommendedPower: 5000, rewards: { gems: 50, exp: 100 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(0, 3) },
-  { id: 2, name: "Ancient Ruins", difficulty: "Easy", enemies: 3, recommendedPower: 7000, rewards: { gems: 60, exp: 120 }, background: battleBg2, cleared: false, enemyTeam: historicalCharacters.slice(3, 6) },
-  { id: 3, name: "Crystal Caverns", difficulty: "Normal", enemies: 4, recommendedPower: 10000, rewards: { gems: 80, exp: 150 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(6, 10) },
-  { id: 4, name: "Shadow Temple", difficulty: "Normal", enemies: 4, recommendedPower: 12000, rewards: { gems: 100, exp: 180 }, background: battleBg2, cleared: false, enemyTeam: historicalCharacters.slice(10, 14) },
-  { id: 5, name: "Volcanic Peak", difficulty: "Hard", enemies: 5, recommendedPower: 15000, rewards: { gems: 150, exp: 250 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(14, 19) },
-  { id: 6, name: "Frozen Citadel", difficulty: "Hard", enemies: 5, recommendedPower: 18000, rewards: { gems: 180, exp: 300 }, background: battleBg2, cleared: false, enemyTeam: historicalCharacters.slice(19, 24) },
-  { id: 7, name: "Sky Palace", difficulty: "Expert", enemies: 5, recommendedPower: 22000, rewards: { gems: 250, exp: 400 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(24, 29) },
-  { id: 8, name: "Abyssal Depths", difficulty: "Expert", enemies: 6, recommendedPower: 26000, rewards: { gems: 300, exp: 500 }, background: battleBg2, cleared: false, enemyTeam: historicalCharacters.slice(29, 35) },
-  { id: 9, name: "Celestial Arena", difficulty: "Nightmare", enemies: 6, recommendedPower: 32000, rewards: { gems: 400, exp: 700 }, background: battleBg1, cleared: false, enemyTeam: historicalCharacters.slice(35, 41) },
-  { id: 10, name: "Void Dimension", difficulty: "Nightmare", enemies: 7, recommendedPower: 40000, rewards: { gems: 500, exp: 1000 }, background: battleBg2, cleared: false, storyText: "The first great trial approaches. Ancient powers stir in the void, preparing to test the strength of heroes...", enemyTeam: historicalCharacters.slice(41, 48) },
+  { id: 1, name: "Mystic Forest", difficulty: "Easy", enemies: 3, recommendedPower: 5000, rewards: { gems: 50, exp: 100 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(1, 3) },
+  { id: 2, name: "Ancient Ruins", difficulty: "Easy", enemies: 3, recommendedPower: 7000, rewards: { gems: 60, exp: 120 }, background: battleBg2, cleared: false, enemyTeam: generateStageEnemies(2, 3) },
+  { id: 3, name: "Crystal Caverns", difficulty: "Normal", enemies: 4, recommendedPower: 10000, rewards: { gems: 80, exp: 150 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(3, 4) },
+  { id: 4, name: "Shadow Temple", difficulty: "Normal", enemies: 4, recommendedPower: 12000, rewards: { gems: 100, exp: 180 }, background: battleBg2, cleared: false, enemyTeam: generateStageEnemies(4, 4) },
+  { id: 5, name: "Volcanic Peak", difficulty: "Hard", enemies: 5, recommendedPower: 15000, rewards: { gems: 150, exp: 250 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(5, 5) },
+  { id: 6, name: "Frozen Citadel", difficulty: "Hard", enemies: 5, recommendedPower: 18000, rewards: { gems: 180, exp: 300 }, background: battleBg2, cleared: false, enemyTeam: generateStageEnemies(6, 5) },
+  { id: 7, name: "Sky Palace", difficulty: "Expert", enemies: 5, recommendedPower: 22000, rewards: { gems: 250, exp: 400 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(7, 5) },
+  { id: 8, name: "Abyssal Depths", difficulty: "Expert", enemies: 6, recommendedPower: 26000, rewards: { gems: 300, exp: 500 }, background: battleBg2, cleared: false, enemyTeam: generateStageEnemies(8, 6) },
+  { id: 9, name: "Celestial Arena", difficulty: "Nightmare", enemies: 6, recommendedPower: 32000, rewards: { gems: 400, exp: 700 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(9, 6) },
+  { id: 10, name: "Void Dimension", difficulty: "Nightmare", enemies: 7, recommendedPower: 40000, rewards: { gems: 500, exp: 1000 }, background: battleBg2, cleared: false, storyText: "The first great trial approaches. Ancient powers stir in the void, preparing to test the strength of heroes...", enemyTeam: generateStageEnemies(10, 7) },
 ];
 
 const difficultyColors = {
@@ -109,9 +123,9 @@ const Battle = () => {
       const savedTeam = localStorage.getItem("savedTeam");
       if (savedTeam) {
         try {
-          const teamIds = JSON.parse(savedTeam);
-          const team = teamIds.map((id: string) => 
-            inventory.ownedCards.find(c => c.id === id) || historicalCharacters.find(c => c.id === id)
+          const teamInstanceIds = JSON.parse(savedTeam);
+          const team = teamInstanceIds.map((instanceId: string) => 
+            inventory.ownedCards.find(c => c.instanceId === instanceId)
           ).filter(Boolean) as Character[];
           setPlayerTeam(team);
         } catch (e) {
@@ -119,13 +133,44 @@ const Battle = () => {
         }
       }
       
-      // Initialize stages
-      setStages(initialStages);
+      // Initialize stages with enemies
+      const stagesWithEnemies = initialStages.map(stage => {
+        // Ensure each stage has enemies, regenerate if missing
+        if (!stage.enemyTeam || stage.enemyTeam.length === 0) {
+          return {
+            ...stage,
+            enemyTeam: generateStageEnemies(stage.id, stage.enemies)
+          };
+        }
+        return stage;
+      });
+      setStages(stagesWithEnemies);
     };
     
     loadData();
-  }, []);
-  
+
+    // Listen for inventory updates from other tabs
+    const handleInventoryUpdate = () => {
+      const savedTeam = localStorage.getItem("savedTeam");
+      if (savedTeam) {
+        try {
+          const teamInstanceIds = JSON.parse(savedTeam);
+          const team = teamInstanceIds.map((instanceId: string) => 
+            inventory.ownedCards.find(c => c.instanceId === instanceId)
+          ).filter(Boolean) as Character[];
+          setPlayerTeam(team);
+        } catch (e) {
+          console.error("Failed to reload team", e);
+        }
+      }
+    };
+
+    window.addEventListener('inventory-updated', handleInventoryUpdate);
+
+    return () => {
+      window.removeEventListener('inventory-updated', handleInventoryUpdate);
+    };
+  }, [inventory.ownedCards]);
   const [battle, setBattle] = useState<BattleState>({
     active: false,
     stage: null,

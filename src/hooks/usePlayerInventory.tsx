@@ -80,9 +80,12 @@ export const usePlayerInventory = () => {
     };
     
     saveData();
+
+    // Broadcast changes to other tabs via localStorage event
+    window.dispatchEvent(new Event('inventory-updated'));
   }, [inventory]);
 
-  // Load from database on mount if authenticated
+  // Load from database on mount if authenticated AND set up realtime sync
   useEffect(() => {
     const loadFromDb = async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -92,6 +95,60 @@ export const usePlayerInventory = () => {
     };
     
     loadFromDb();
+
+    // Listen for changes from other tabs
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          setInventory(parsed);
+        } catch (error) {
+          console.error("Failed to parse storage update:", error);
+        }
+      }
+    };
+
+    // Listen for custom inventory-updated events
+    const handleInventoryUpdate = () => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          setInventory(parsed);
+        } catch (error) {
+          console.error("Failed to parse inventory update:", error);
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('inventory-updated', handleInventoryUpdate);
+
+    // Set up Supabase realtime subscription for card_inventory
+    const channel = supabase
+      .channel('card_inventory_changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'card_inventory',
+        },
+        async (payload) => {
+          console.log('Card inventory changed:', payload);
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            await syncWithDatabase(user.id);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('inventory-updated', handleInventoryUpdate);
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const syncWithDatabase = async (userId: string) => {
