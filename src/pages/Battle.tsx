@@ -30,6 +30,7 @@ import { calculateEquipmentDrops, getBossGuaranteedDrop, formatEquipmentDrops } 
 import { chapters, getChapterByStage } from "@/utils/chapterSystem";
 import { Equipment } from "@/types/character";
 import { LevelRewardsPanel } from "@/components/LevelRewardsPanel";
+import { VictoryScreen } from "@/components/VictoryScreen";
 
 interface Stage {
   id: number;
@@ -95,6 +96,8 @@ const Battle = () => {
   const [highestStage, setHighestStage] = useState(1);
   const [showTurnBasedBattle, setShowTurnBasedBattle] = useState(false);
   const [towerEnemy, setTowerEnemy] = useState<Character | null>(null);
+  const [showVictoryScreen, setShowVictoryScreen] = useState(false);
+  const [victoryRewards, setVictoryRewards] = useState<any>(null);
 
   // Setup app lifecycle listeners for automatic saving
   useAppLifecycle({
@@ -427,6 +430,20 @@ const Battle = () => {
       const enemyTeam = stage.enemyTeam || generateEnemyTeam(stage.id, stage.enemies, "campaign");
       const result = performTurnBasedBattle(playerTeam, enemyTeam);
 
+      // Equipment drops
+      const isBoss = stage.id % 10 === 0;
+      const equipmentDrops = calculateEquipmentDrops(stage.id, isBoss ? "boss" : "campaign");
+      if (isBoss) {
+        const guaranteedDrop = getBossGuaranteedDrop(stage.id);
+        equipmentDrops.push(guaranteedDrop);
+      }
+      
+      // Add materials
+      const materials = {
+        "Enhancement Stones": Math.floor(Math.random() * 3 + 1),
+        "Gold Coins": Math.floor(Math.random() * 200 + 100),
+      };
+
       if (result.victory) {
         // Victory - distribute rewards
         const stageRewards = stage.rewards;
@@ -443,13 +460,7 @@ const Battle = () => {
           }
         });
         
-        // Equipment drops
-        const isBoss = stage.id % 10 === 0;
-        const equipmentDrops = calculateEquipmentDrops(stage.id, isBoss ? "boss" : "campaign");
-        if (isBoss) {
-          const guaranteedDrop = getBossGuaranteedDrop(stage.id);
-          equipmentDrops.push(guaranteedDrop);
-        }
+        addMaterials(materials);
         
         // Mark stage as cleared and update highest stage
         setStages((prev) =>
@@ -463,17 +474,13 @@ const Battle = () => {
           setCurrentStageProgress(stage.id);
         }
         
-        // Add materials
-        addMaterials({
-          "Enhancement Stones": Math.floor(Math.random() * 3 + 1),
-          "Gold Coins": Math.floor(Math.random() * 200 + 100),
+        // Show victory screen
+        setVictoryRewards({
+          gems: stageRewards.gems,
+          exp: stageRewards.exp,
+          materials: materials,
         });
-        
-        let successMsg = `⭐ Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP!`;
-        if (equipmentDrops.length > 0) {
-          successMsg += ` 🎁 ${formatEquipmentDrops(equipmentDrops)}`;
-        }
-        toast.success(successMsg);
+        setShowVictoryScreen(true);
       } else {
         toast.error("💀 Defeat! Strengthen your team and try again.");
       }
@@ -488,10 +495,12 @@ const Battle = () => {
         log: result.logs.map(l => `${l.attacker}: ${l.action}`),
       });
 
-      setTimeout(() => {
-        setBattle({ active: false, stage: null, playerHP: 100, enemyHP: 100, turn: 1, log: [] });
-        setSelectedStage(null);
-      }, 4000);
+      if (!result.victory) {
+        setTimeout(() => {
+          setBattle({ active: false, stage: null, playerHP: 100, enemyHP: 100, turn: 1, log: [] });
+          setSelectedStage(null);
+        }, 4000);
+      }
     }, 3000); // 3 second cinematic delay
   };
 
@@ -646,19 +655,35 @@ const Battle = () => {
     // Save tower progress to cloud
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      await supabase
-        .from("player_stats")
-        .upsert({
-          user_id: user.id,
-          tower_floor: floorNumber,
-        });
+      const { data: serverData } = await supabase
+        .from("player_servers")
+        .select("server_id")
+        .eq("user_id", user.id)
+        .order("last_login", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      
+      const serverId = serverData?.server_id;
+      
+      if (serverId) {
+        await supabase
+          .from("player_stats")
+          .upsert({
+            user_id: user.id,
+            server_id: serverId,
+            tower_floor: floorNumber,
+          }, {
+            onConflict: 'user_id,server_id'
+          });
+      }
     }
     
     // Add materials
-    addMaterials({
+    const materials = {
       "Enhancement Stones": Math.floor(Math.random() * 5 + 2),
       "Gold Coins": Math.floor(Math.random() * 300 + 200),
-    });
+    };
+    addMaterials(materials);
     
     let successMsg = `⭐ Floor ${floorNumber} Cleared! +${selectedStage.rewards.gems} gems, +${selectedStage.rewards.exp} EXP!`;
     if (equipmentDrops.length > 0) {
@@ -666,6 +691,7 @@ const Battle = () => {
     }
     toast.success(successMsg);
     
+    // Close battle and reset state
     setShowTurnBasedBattle(false);
     setSelectedStage(null);
     setSelectedTowerCharacter(null);
@@ -832,6 +858,19 @@ const Battle = () => {
         <OfflineRewardsModal
           rewards={offlineRewards}
           onClaim={handleClaimOfflineRewards}
+        />
+      )}
+      
+      {showVictoryScreen && victoryRewards && (
+        <VictoryScreen
+          rewards={victoryRewards}
+          isBoss={selectedStage?.isBoss}
+          onContinue={() => {
+            setShowVictoryScreen(false);
+            setVictoryRewards(null);
+            setBattle({ active: false, stage: null, playerHP: 100, enemyHP: 100, turn: 1, log: [] });
+            setSelectedStage(null);
+          }}
         />
       )}
       

@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Character } from "@/types/character";
 import { Swords, Shield, Heart, Zap, Skull } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { CombatLog } from "@/components/CombatLog";
 
 interface TurnBasedBattleProps {
   playerCharacter: Character;
@@ -18,6 +19,14 @@ interface Combatant {
   currentHP: number;
   maxHP: number;
   isStunned: boolean;
+}
+
+interface CombatAction {
+  actor: string;
+  action: string;
+  damage?: number;
+  healing?: number;
+  isCritical?: boolean;
 }
 
 export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, onDefeat }: TurnBasedBattleProps) => {
@@ -36,9 +45,12 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
   });
 
   const [turn, setTurn] = useState<"player" | "enemy">("player");
-  const [battleLog, setBattleLog] = useState<string[]>(["Battle begins!"]);
+  const [combatActions, setCombatActions] = useState<CombatAction[]>([
+    { actor: "System", action: "Battle begins!" }
+  ]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [animatingAttack, setAnimatingAttack] = useState<"player" | "enemy" | null>(null);
+  const [battleEnded, setBattleEnded] = useState(false);
 
   const calculateDamage = (attacker: Combatant, defender: Combatant): number => {
     const baseDamage = attacker.character.stats.attack;
@@ -54,12 +66,12 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
     return Math.floor(damage);
   };
 
-  const addLog = (message: string) => {
-    setBattleLog(prev => [...prev.slice(-4), message]);
+  const addCombatAction = (action: CombatAction) => {
+    setCombatActions(prev => [...prev, action]);
   };
 
   const playerAttack = () => {
-    if (isProcessing || turn !== "player" || player.isStunned) return;
+    if (isProcessing || turn !== "player" || player.isStunned || battleEnded) return;
     
     setIsProcessing(true);
     setAnimatingAttack("player");
@@ -68,12 +80,19 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
       const damage = calculateDamage(player, enemy);
       const isCrit = Math.random() * 100 < player.character.stats.critRate;
       
+      const newEnemyHP = Math.max(0, enemy.currentHP - damage);
       setEnemy(prev => ({
         ...prev,
-        currentHP: Math.max(0, prev.currentHP - damage),
+        currentHP: newEnemyHP,
       }));
       
-      addLog(`${player.character.name} attacks! ${damage} damage${isCrit ? " (CRITICAL!)" : ""}`);
+      addCombatAction({
+        actor: player.character.name,
+        action: "attacks",
+        damage,
+        isCritical: isCrit
+      });
+      
       setAnimatingAttack(null);
       
       setTimeout(() => {
@@ -84,16 +103,21 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
   };
 
   const playerDefend = () => {
-    if (isProcessing || turn !== "player") return;
+    if (isProcessing || turn !== "player" || battleEnded) return;
     
     setIsProcessing(true);
-    addLog(`${player.character.name} takes a defensive stance!`);
     
-    // Heal 20% HP
+    const healAmount = Math.floor(player.maxHP * 0.2);
     setPlayer(prev => ({
       ...prev,
-      currentHP: Math.min(prev.maxHP, prev.currentHP + Math.floor(prev.maxHP * 0.2)),
+      currentHP: Math.min(prev.maxHP, prev.currentHP + healAmount),
     }));
+    
+    addCombatAction({
+      actor: player.character.name,
+      action: "takes a defensive stance",
+      healing: healAmount
+    });
     
     setTimeout(() => {
       setTurn("enemy");
@@ -102,7 +126,7 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
   };
 
   const playerSkill = () => {
-    if (isProcessing || turn !== "player") return;
+    if (isProcessing || turn !== "player" || battleEnded) return;
     
     const skill = player.character.skills[0];
     if (!skill) return playerAttack();
@@ -115,12 +139,19 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
       const skillMultiplier = skill.damage ? 1.5 : 1;
       const damage = Math.floor(baseDamage * skillMultiplier);
       
+      const newEnemyHP = Math.max(0, enemy.currentHP - damage);
       setEnemy(prev => ({
         ...prev,
-        currentHP: Math.max(0, prev.currentHP - damage),
+        currentHP: newEnemyHP,
       }));
       
-      addLog(`${player.character.name} uses ${skill.name}! ${damage} damage!`);
+      addCombatAction({
+        actor: player.character.name,
+        action: `uses ${skill.name}`,
+        damage,
+        isCritical: false
+      });
+      
       setAnimatingAttack(null);
       
       setTimeout(() => {
@@ -132,7 +163,7 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
 
   // Enemy AI turn
   useEffect(() => {
-    if (turn === "enemy" && !isProcessing && enemy.currentHP > 0) {
+    if (turn === "enemy" && !isProcessing && enemy.currentHP > 0 && player.currentHP > 0 && !battleEnded) {
       setIsProcessing(true);
       setAnimatingAttack("enemy");
       
@@ -144,24 +175,36 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
           const damage = calculateDamage(enemy, player);
           const isCrit = Math.random() * 100 < enemy.character.stats.critRate;
           
+          const newPlayerHP = Math.max(0, player.currentHP - damage);
           setPlayer(prev => ({
             ...prev,
-            currentHP: Math.max(0, prev.currentHP - damage),
+            currentHP: newPlayerHP,
           }));
           
-          addLog(`${enemy.character.name} attacks! ${damage} damage${isCrit ? " (CRITICAL!)" : ""}`);
+          addCombatAction({
+            actor: enemy.character.name,
+            action: "attacks",
+            damage,
+            isCritical: isCrit
+          });
         } else {
           // Skill
           const skill = enemy.character.skills[0];
           const baseDamage = calculateDamage(enemy, player);
           const damage = skill?.damage ? Math.floor(baseDamage * 1.3) : baseDamage;
           
+          const newPlayerHP = Math.max(0, player.currentHP - damage);
           setPlayer(prev => ({
             ...prev,
-            currentHP: Math.max(0, prev.currentHP - damage),
+            currentHP: newPlayerHP,
           }));
           
-          addLog(`${enemy.character.name} uses ${skill?.name || "special attack"}! ${damage} damage!`);
+          addCombatAction({
+            actor: enemy.character.name,
+            action: `uses ${skill?.name || "special attack"}`,
+            damage,
+            isCritical: false
+          });
         }
         
         setAnimatingAttack(null);
@@ -172,22 +215,38 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
         }, 500);
       }, 1000);
     }
-  }, [turn, isProcessing, enemy.currentHP]);
+  }, [turn, isProcessing, enemy.currentHP, player.currentHP, battleEnded]);
 
-  // Check win conditions
+  // Check win conditions after each turn
   useEffect(() => {
-    if (enemy.currentHP <= 0) {
+    if (battleEnded) return;
+    
+    if (enemy.currentHP <= 0 && !battleEnded) {
+      setBattleEnded(true);
+      setIsProcessing(true);
+      
+      addCombatAction({
+        actor: player.character.name,
+        action: "is victorious!"
+      });
+      
       setTimeout(() => {
-        addLog(`${player.character.name} wins!`);
-        setTimeout(onVictory, 1500);
-      }, 500);
-    } else if (player.currentHP <= 0) {
+        onVictory();
+      }, 2000);
+    } else if (player.currentHP <= 0 && !battleEnded) {
+      setBattleEnded(true);
+      setIsProcessing(true);
+      
+      addCombatAction({
+        actor: enemy.character.name,
+        action: "is victorious!"
+      });
+      
       setTimeout(() => {
-        addLog(`${enemy.character.name} wins!`);
-        setTimeout(onDefeat, 1500);
-      }, 500);
+        onDefeat();
+      }, 2000);
     }
-  }, [enemy.currentHP, player.currentHP]);
+  }, [enemy.currentHP, player.currentHP, battleEnded, onVictory, onDefeat, player.character.name, enemy.character.name]);
 
   return (
     <div className="space-y-6">
@@ -292,18 +351,11 @@ export const TurnBasedBattle = ({ playerCharacter, enemyCharacter, onVictory, on
         </Card>
       </div>
 
-      {/* Battle Log */}
-      <Card className="p-4 bg-secondary/50">
-        <h4 className="font-bold mb-2 text-sm">Battle Log</h4>
-        <div className="space-y-1 text-xs text-muted-foreground max-h-24 overflow-y-auto">
-          {battleLog.map((log, idx) => (
-            <div key={idx} className="animate-fadeIn">{log}</div>
-          ))}
-        </div>
-      </Card>
+      {/* Combat Log */}
+      <CombatLog actions={combatActions} isPlaying={!battleEnded} />
 
       {/* Action Buttons */}
-      {player.currentHP > 0 && enemy.currentHP > 0 && (
+      {!battleEnded && player.currentHP > 0 && enemy.currentHP > 0 && (
         <div className="grid grid-cols-3 gap-3">
           <Button
             onClick={playerAttack}
