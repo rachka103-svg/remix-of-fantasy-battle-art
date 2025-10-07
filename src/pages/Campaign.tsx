@@ -13,7 +13,6 @@ import { Character } from "@/types/character";
 import { campaignStages, getStageData, getChapterStages } from "@/data/campaignStory";
 import { generateEnemyTeam, generateBossEnemy } from "@/utils/enemyGenerator";
 import { performTurnBasedBattle } from "@/utils/battleEngine";
-import { CampaignDialogue } from "@/components/CampaignDialogue";
 import { SimpleBattle } from "@/components/SimpleBattle";
 import { VictoryScreen } from "@/components/VictoryScreen";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,13 +20,6 @@ import { toast } from "sonner";
 import { Trophy, Star, ChevronRight, Lock, CheckCircle2, Skull, Users } from "lucide-react";
 
 type DifficultyMode = "normal" | "hard" | "nightmare";
-
-interface CombatAction {
-  actor: string;
-  action: string;
-  damage?: number;
-  isCritical?: boolean;
-}
 
 const applyDifficultyToEnemy = (enemy: Character, multiplier: number): Character => {
   return {
@@ -51,10 +43,7 @@ const Campaign = () => {
   const [difficulty, setDifficulty] = useState<DifficultyMode>("normal");
   const [unlockedDifficulties, setUnlockedDifficulties] = useState<DifficultyMode[]>(["normal"]);
   const [playerTeam, setPlayerTeam] = useState<Character[]>([]);
-  const [showDialogue, setShowDialogue] = useState(false);
-  const [currentDialogue, setCurrentDialogue] = useState<any[]>([]);
-  const [isBossCutscene, setIsBossCutscene] = useState(false);
-  const [battlePhase, setBattlePhase] = useState<"pre-dialogue" | "combat" | "victory" | "post-dialogue" | "complete">("complete");
+  const [battlePhase, setBattlePhase] = useState<"combat" | "victory" | "complete">("complete");
   const [currentEnemyTeam, setCurrentEnemyTeam] = useState<Character[]>([]);
   const [battleRewards, setBattleRewards] = useState<{ gems: number; exp: number; materials?: Record<string, number> } | null>(null);
 
@@ -104,15 +93,7 @@ const Campaign = () => {
       return; 
     }
     setSelectedStage(id);
-    const data = getStageData(id);
-    if (data?.preDialogue?.length) {
-      setCurrentDialogue(data.preDialogue);
-      setIsBossCutscene(data.isBoss);
-      setShowDialogue(true);
-      setBattlePhase("pre-dialogue");
-    } else {
-      startBattle(id);
-    }
+    startBattle(id);
   };
 
   const startBattle = async (id: number) => {
@@ -326,36 +307,13 @@ const Campaign = () => {
           rewards={battleRewards}
           isBoss={getStageData(selectedStage)?.isBoss}
           onContinue={() => {
-            const data = getStageData(selectedStage);
-            if (data?.postDialogue?.length) {
-              setCurrentDialogue(data.postDialogue);
-              setIsBossCutscene(data.isBoss);
-              setShowDialogue(true);
-              setBattlePhase("post-dialogue");
-            } else {
-              setBattlePhase("complete");
-              setSelectedStage(null);
-              setBattleRewards(null);
-            }
+            setBattlePhase("complete");
+            setSelectedStage(null);
+            setBattleRewards(null);
           }}
         />
       )}
 
-      <CampaignDialogue 
-        isOpen={showDialogue} 
-        dialogue={currentDialogue} 
-        onComplete={() => { 
-          setShowDialogue(false); 
-          if (battlePhase === "pre-dialogue" && selectedStage) {
-            startBattle(selectedStage);
-          } else if (battlePhase === "post-dialogue") {
-            setBattlePhase("complete");
-            setSelectedStage(null);
-            setBattleRewards(null);
-          }
-        }} 
-        isBossCutscene={isBossCutscene} 
-      />
     </div>
   );
 };

@@ -12,9 +12,10 @@ interface SimpleBattleProps {
   onVictory: () => void;
   onDefeat: () => void;
   autoPlay?: boolean;
+  onSkip?: () => void;
 }
 
-export const SimpleBattle = ({ playerTeam, enemyTeam, onVictory, onDefeat, autoPlay = true }: SimpleBattleProps) => {
+export const SimpleBattle = ({ playerTeam, enemyTeam, onVictory, onDefeat, autoPlay = true, onSkip }: SimpleBattleProps) => {
   const [playerHP, setPlayerHP] = useState(100);
   const [enemyHP, setEnemyHP] = useState(100);
   const [battleLog, setBattleLog] = useState<string[]>(["Battle begins!"]);
@@ -61,8 +62,34 @@ export const SimpleBattle = ({ playerTeam, enemyTeam, onVictory, onDefeat, autoP
     }
   }, [autoPlay, isComplete, playerPower, enemyPower, enemyHP]);
 
+  const handleSkip = () => {
+    if (onSkip) {
+      onSkip();
+    } else {
+      // Auto-resolve based on power if no skip handler provided
+      if (playerPower > enemyPower) {
+        onVictory();
+      } else {
+        onDefeat();
+      }
+    }
+  };
+
   return (
     <div className="space-y-6 p-6">
+      {/* Skip Button */}
+      {!isComplete && (
+        <div className="flex justify-end">
+          <Button
+            variant="outline"
+            onClick={handleSkip}
+            className="text-sm"
+          >
+            Skip Battle
+          </Button>
+        </div>
+      )}
+
       <div className="grid md:grid-cols-2 gap-6">
         {/* Player Side */}
         <Card className="p-6 bg-primary/5">
