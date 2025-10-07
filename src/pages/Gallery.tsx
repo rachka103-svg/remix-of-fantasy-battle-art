@@ -6,13 +6,14 @@ import { FullscreenCardView } from "@/components/FullscreenCardView";
 import { EvolutionModal } from "@/components/EvolutionModal";
 import { EnhancementModal } from "@/components/EnhancementModal";
 import { AIAssetEditor } from "@/components/AIAssetEditor";
+import { PortraitRegenerationModal } from "@/components/PortraitRegenerationModal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Character, Rarity } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import { toast } from "sonner";
-import { Wand2, Eye, Coins, Lock, CheckCircle } from "lucide-react";
+import { Wand2, Eye, Coins, Lock, CheckCircle, RefreshCw } from "lucide-react";
 
 const Gallery = () => {
   const [filter, setFilter] = useState<Rarity | "All">("All");
@@ -23,6 +24,7 @@ const Gallery = () => {
   const [enhancementCharacter, setEnhancementCharacter] = useState<Character | null>(null);
   const [showAIEditor, setShowAIEditor] = useState(false);
   const [aiEditMode, setAIEditMode] = useState<"generate" | "edit">("generate");
+  const [showRegenerationModal, setShowRegenerationModal] = useState(false);
   
   const { inventory, addCard, removeCard, addMaterials, removeMaterials, hasCard, evolveCard, enhanceCard, getDuplicates } = usePlayerInventory();
 
@@ -124,6 +126,14 @@ const Gallery = () => {
         </div>
         
         <div className="flex flex-wrap justify-center gap-3 mb-6">
+          <Button
+            onClick={() => setShowRegenerationModal(true)}
+            variant="outline"
+            className="anime-button"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Regenerate All Portraits
+          </Button>
           <Button
             onClick={() => {
               setAIEditMode("generate");
@@ -253,6 +263,14 @@ const Gallery = () => {
         mode={aiEditMode}
         currentImageUrl={fullscreenCharacter?.image}
         onImageGenerated={handleImageGenerated}
+      />
+
+      <PortraitRegenerationModal
+        isOpen={showRegenerationModal}
+        onClose={() => setShowRegenerationModal(false)}
+        onComplete={(updatedPortraits) => {
+          console.log(`Regenerated ${updatedPortraits.size} character portraits in photorealistic style`);
+        }}
       />
     </div>
   );
