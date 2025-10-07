@@ -105,7 +105,11 @@ export const AIAssetEditor = ({
       stars: 1, // Default stars
       experience: 0,
       skills: getSkillsForRole(role, rarity),
-      equipment: {},
+      equipment: {
+        weapon: undefined,
+        armor: undefined,
+        accessory: undefined,
+      },
       stats: baseStats[rarity],
       personality: `A ${rarity.toLowerCase()} ${role.toLowerCase()} with unique abilities. ${prompt}`,
       affection: 0,

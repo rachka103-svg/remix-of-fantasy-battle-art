@@ -24,27 +24,22 @@ export const PortraitRegenerationModal = ({ isOpen, onClose, onComplete }: Portr
     setProgress(0);
     
     try {
-      const updatedPortraits = await regenerateAllPortraits(
+      await regenerateAllPortraits(
         (current, totalCount, characterName) => {
           setProgress((current / totalCount) * 100);
           setCurrentCharacter(characterName);
           setTotal(totalCount);
         },
         (portraits) => {
+          setIsRegenerating(false);
           toast.success(`Successfully regenerated ${portraits.size} character portraits!`);
           onComplete?.(portraits);
           onClose();
         }
       );
-      
-      if (!updatedPortraits || updatedPortraits.size === 0) {
-        throw new Error("No portraits were regenerated");
-      }
-      
     } catch (error) {
       console.error("Portrait regeneration error:", error);
       toast.error("Failed to regenerate some portraits. Check console for details.");
-    } finally {
       setIsRegenerating(false);
     }
   };

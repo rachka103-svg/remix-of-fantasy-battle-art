@@ -30,7 +30,11 @@ const Gallery = () => {
   
   const { inventory, addCard, removeCard, addMaterials, removeMaterials, hasCard, evolveCard, enhanceCard, getDuplicates } = usePlayerInventory();
 
-  // Apply regenerated portraits to characters
+  // Apply regenerated portraits to characters - re-run when portraits change
+  useEffect(() => {
+    // Trigger re-render when portraits are updated
+  }, [portraitUpdateTrigger]);
+
   const charactersWithUpdatedPortraits = historicalCharacters.map(char => {
     const regeneratedPortrait = getRegeneratedPortrait(char.id);
     return regeneratedPortrait ? { ...char, image: regeneratedPortrait } : char;
@@ -47,9 +51,9 @@ const Gallery = () => {
     ? filteredByRarity.filter(char => hasCard(char.id))
     : filteredByRarity.filter(char => !hasCard(char.id));
 
-  const handleRegenerationComplete = () => {
+  const handleRegenerationComplete = (updatedPortraits: Map<string, string>) => {
     setPortraitUpdateTrigger(prev => prev + 1);
-    toast.success("All portraits have been regenerated!");
+    toast.success(`Successfully regenerated ${updatedPortraits.size} portraits!`);
   };
 
   const handleLevelUp = () => {
