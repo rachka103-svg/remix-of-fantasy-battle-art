@@ -44,9 +44,9 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
             .insert({
               user_id: user.id,
               server_id: selectedServerId,
-              level: 1,
-              experience: 0,
-              gems: 500,
+              player_level: 1,
+              player_exp: 0,
+              total_gems: 500,
               highest_stage: 1,
               tower_floor: 1,
               pvp_rating: 1000,
