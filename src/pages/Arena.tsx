@@ -10,6 +10,7 @@ import { BattleCharacter } from "@/types/battle";
 import { convertToBattleCharacter } from "@/utils/battleEngine";
 import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
 import { historicalCharacters } from "@/data/historicalCharacters";
+import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import Navigation from "@/components/Navigation";
 
 
@@ -20,7 +21,7 @@ const Arena = () => {
   const [wins, setWins] = useState(0);
   const [losses, setLosses] = useState(0);
   const { toast } = useToast();
-  const { addExpToPlayer, addExpToCard } = require("@/hooks/usePlayerInventory").usePlayerInventory();
+  const { addExpToPlayer, addExpToCard } = usePlayerInventory();
 
   useEffect(() => {
     loadPlayerStats();
