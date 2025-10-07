@@ -22,7 +22,7 @@ const Navigation = () => {
     { to: "/gallery", label: "Gallery", icon: BookOpen },
     { to: "/summon", label: "Summon", icon: Sparkles },
     { to: "/team", label: "Team", icon: Users },
-    { to: "/campaign", label: "Campaign", icon: Shield },
+    { to: "/battle", label: "Battle", icon: Shield },
     { to: "/arena", label: "Arena", icon: Trophy },
     { to: "/events", label: "Events", icon: Calendar },
     { to: "/leaderboard", label: "Ranks", icon: Award },
