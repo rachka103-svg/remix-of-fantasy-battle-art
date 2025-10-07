@@ -9,9 +9,16 @@ import { Users, Swords, Save, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
+import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 
 const Team = () => {
+  const { inventory } = usePlayerInventory();
   const [selectedTeam, setSelectedTeam] = useState<Character[]>([]);
+
+  // Combine historical characters with AI-generated cards
+  const allCharacters = [...historicalCharacters, ...inventory.ownedCards.filter(c => 
+    !historicalCharacters.some(h => h.id === c.id)
+  )];
 
   // Load saved team on mount
   useEffect(() => {
@@ -158,11 +165,13 @@ const Team = () => {
         
         {/* Available Characters */}
         <div>
-          <h2 className="text-2xl font-bold mb-4">Available Heroes</h2>
+          <h2 className="text-2xl font-bold mb-4">
+            Available Heroes ({allCharacters.length})
+          </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {historicalCharacters.map((character) => (
+            {allCharacters.map((character) => (
               <CharacterCard
-                key={character.id}
+                key={character.instanceId || character.id}
                 character={character}
                 onClick={() => toggleCharacter(character)}
                 selected={selectedTeam.some(c => c.id === character.id)}

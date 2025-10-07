@@ -233,6 +233,40 @@ const Battle = () => {
     });
   };
 
+  const skipBattle = (stage: Stage) => {
+    if (playerTeam.length === 0) {
+      toast.error("Select a team first!");
+      return;
+    }
+
+    const playerBattleTeam = playerTeam.map((char) => convertToBattleCharacter(char));
+    const enemyBattleTeam = generateEnemyTeam(stage.id, stage.enemies, 1.0);
+    const result = performPowerBasedBattle(playerBattleTeam, enemyBattleTeam);
+
+    if (result.victory) {
+      const stageRewards = stage.rewards;
+      addGems(stageRewards.gems);
+      addExpToPlayer(stageRewards.exp);
+      
+      const expPerCard = Math.floor(stageRewards.exp / playerTeam.length);
+      playerTeam.forEach(card => {
+        if (card.instanceId) {
+          addExpToCard(card.instanceId, expPerCard);
+        }
+      });
+      
+      setStages((prev) => prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s)));
+      addMaterials({
+        "Enhancement Stones": Math.floor(Math.random() * 3 + 1),
+        "Gold Coins": Math.floor(Math.random() * 200 + 100),
+      });
+      
+      toast.success(`⚡ Quick Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP!`);
+    } else {
+      toast.error("💀 Defeat! Your team wasn't strong enough.");
+    }
+  };
+
   const startBattle = (stage: Stage) => {
     if (playerTeam.length === 0) {
       toast.error("Select a team first!");
@@ -727,16 +761,16 @@ const Battle = () => {
                   {stages.map((stage) => (
                     <Card 
                       key={stage.id} 
-                      className={`overflow-hidden hover:scale-105 transition-transform cursor-pointer ${
+                      className={`overflow-hidden hover:scale-105 transition-transform ${
                         stage.isBoss 
                           ? "border-4 border-destructive bg-gradient-to-br from-destructive/20 to-background animate-pulse" 
                           : "gradient-card"
                       }`}
-                      onClick={() => startBattle(stage)}
                     >
                       <div 
-                        className="h-24 bg-cover bg-center relative"
+                        className="h-24 bg-cover bg-center relative cursor-pointer"
                         style={{ backgroundImage: `url(${stage.background})` }}
+                        onClick={() => startBattle(stage)}
                       >
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                         <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
@@ -783,13 +817,33 @@ const Battle = () => {
                             )}
                           </div>
                         )}
-                        <div className="flex justify-between text-xs">
+                        <div className="flex justify-between text-xs mb-2">
                           <span className={stage.isBoss ? "text-accent font-bold" : ""}>
                             <Trophy className="w-3 h-3 inline" /> {stage.rewards.gems}
                           </span>
                           <span className={stage.isBoss ? "text-accent font-bold" : ""}>
                             <Star className="w-3 h-3 inline" /> {stage.rewards.exp}
                           </span>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <Button
+                            onClick={() => startBattle(stage)}
+                            className="anime-button flex-1 text-xs py-2"
+                            disabled={playerTeam.length === 0}
+                          >
+                            <Swords className="w-3 h-3 mr-1" />
+                            Battle
+                          </Button>
+                          <Button
+                            onClick={() => skipBattle(stage)}
+                            variant="outline"
+                            className="flex-1 text-xs py-2"
+                            disabled={playerTeam.length === 0}
+                          >
+                            <Zap className="w-3 h-3 mr-1" />
+                            Skip
+                          </Button>
                         </div>
                       </div>
                     </Card>
