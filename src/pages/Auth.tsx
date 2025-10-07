@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Sparkles, UserPlus, LogIn, UserCircle } from "lucide-react";
 import heroBanner from "@/assets/hero-banner.jpg";
+import { signUpSchema, signInSchema } from "@/lib/validations/auth";
+import { z } from "zod";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -21,24 +23,39 @@ const Auth = () => {
     e.preventDefault();
     setLoading(true);
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/`,
-        data: {
-          username: username || email.split("@")[0],
+    try {
+      // Validate input data
+      const validatedData = signUpSchema.parse({
+        email,
+        password,
+        username: username || undefined,
+      });
+
+      const { error } = await supabase.auth.signUp({
+        email: validatedData.email,
+        password: validatedData.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/`,
+          data: {
+            username: validatedData.username || validatedData.email.split("@")[0],
+          },
         },
-      },
-    });
+      });
 
-    setLoading(false);
-
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Account created successfully!");
-      navigate("/gallery");
+      if (error) {
+        toast.error(error.message);
+      } else {
+        toast.success("Account created successfully!");
+        navigate("/gallery");
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        toast.error(error.issues[0].message);
+      } else {
+        toast.error("An unexpected error occurred");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -46,34 +63,37 @@ const Auth = () => {
     e.preventDefault();
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      // Validate input data
+      const validatedData = signInSchema.parse({
+        email,
+        password,
+      });
 
-    setLoading(false);
+      const { error } = await supabase.auth.signInWithPassword({
+        email: validatedData.email,
+        password: validatedData.password,
+      });
 
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Welcome back!");
-      navigate("/gallery");
+      if (error) {
+        toast.error(error.message);
+      } else {
+        toast.success("Welcome back!");
+        navigate("/gallery");
+      }
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        toast.error(error.issues[0].message);
+      } else {
+        toast.error("An unexpected error occurred");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleGuestLogin = async () => {
-    setLoading(true);
-
-    const { error } = await supabase.auth.signInAnonymously();
-
-    setLoading(false);
-
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Entered as guest!");
-      navigate("/gallery");
-    }
+    toast.error("Guest login has been disabled for security. Please create an account.");
   };
 
   return (
@@ -157,25 +177,6 @@ const Auth = () => {
               )}
             </Button>
           </form>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">Or</span>
-            </div>
-          </div>
-
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={handleGuestLogin}
-            disabled={loading}
-          >
-            <UserCircle className="w-4 h-4 mr-2" />
-            Continue as Guest
-          </Button>
 
           <Button
             variant="ghost"
