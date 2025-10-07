@@ -1,26 +1,52 @@
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Navigation from "@/components/Navigation";
-`
-`;
+import { InitialSummonModal } from "@/components/InitialSummonModal";
+import { usePlayerInventory } from "@/hooks/usePlayerInventory";
+import { Character } from "@/types/character";
 import heroBanner from "@/assets/hero-banner.jpg";
 import { Sparkles, Swords, Users } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 const Index = () => {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
+  const { inventory, addCard } = usePlayerInventory();
+  const [showInitialSummon, setShowInitialSummon] = useState(false);
 
   useEffect(() => {
     if (!loading && user) {
-      navigate("/gallery");
+      // Check if player has completed initial summon
+      const hasCompletedInitialSummon = localStorage.getItem(`initial_summon_${user.id}`);
+      
+      if (!hasCompletedInitialSummon && inventory.ownedCards.length === 0) {
+        setShowInitialSummon(true);
+      } else {
+        navigate("/gallery");
+      }
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, navigate, inventory.ownedCards.length]);
+
+  const handleInitialSummonConfirm = (characters: Character[]) => {
+    characters.forEach(char => addCard(char));
+    if (user) {
+      localStorage.setItem(`initial_summon_${user.id}`, "true");
+    }
+    toast.success(`🎉 Welcome! ${characters.length} heroes added to your roster!`);
+    setShowInitialSummon(false);
+    navigate("/gallery");
+  };
 
   return (
     <div className="min-h-screen">
       <Navigation />
+
+      <InitialSummonModal 
+        isOpen={showInitialSummon}
+        onConfirm={handleInitialSummonConfirm}
+      />
 
       {/* Hero Section */}
       <section className="relative min-h-screen flex items-center justify-center pt-16 overflow-hidden">

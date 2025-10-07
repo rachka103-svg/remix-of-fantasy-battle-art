@@ -14,8 +14,7 @@ import { campaignStages, getStageData, getChapterStages } from "@/data/campaignS
 import { generateEnemyTeam, generateBossEnemy } from "@/utils/enemyGenerator";
 import { performTurnBasedBattle } from "@/utils/battleEngine";
 import { CampaignDialogue } from "@/components/CampaignDialogue";
-import { CombatLog } from "@/components/CombatLog";
-import { BattleScreen } from "@/components/BattleScreen";
+import { SimpleBattle } from "@/components/SimpleBattle";
 import { VictoryScreen } from "@/components/VictoryScreen";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -55,9 +54,7 @@ const Campaign = () => {
   const [showDialogue, setShowDialogue] = useState(false);
   const [currentDialogue, setCurrentDialogue] = useState<any[]>([]);
   const [isBossCutscene, setIsBossCutscene] = useState(false);
-  const [isBattling, setIsBattling] = useState(false);
-  const [combatLog, setCombatLog] = useState<CombatAction[]>([]);
-  const [battlePhase, setBattlePhase] = useState<"pre-dialogue" | "intro" | "combat" | "victory" | "post-dialogue" | "complete">("complete");
+  const [battlePhase, setBattlePhase] = useState<"pre-dialogue" | "combat" | "victory" | "post-dialogue" | "complete">("complete");
   const [currentEnemyTeam, setCurrentEnemyTeam] = useState<Character[]>([]);
   const [battleRewards, setBattleRewards] = useState<{ gems: number; exp: number; materials?: Record<string, number> } | null>(null);
 
@@ -119,8 +116,6 @@ const Campaign = () => {
   };
 
   const startBattle = async (id: number) => {
-    setIsBattling(true);
-    setCombatLog([]);
     const data = getStageData(id);
     if (!data) return;
     
@@ -131,63 +126,58 @@ const Campaign = () => {
     
     const enemies = baseEnemies.map(e => applyDifficultyToEnemy(e, mult));
     setCurrentEnemyTeam(enemies);
-    setBattlePhase("intro");
+    setBattlePhase("combat");
   };
 
-  const proceedToCombat = async () => {
+  const handleBattleVictory = async () => {
     if (!selectedStage) return;
-    const data = getStageData(selectedStage);
-    if (!data) return;
-    
     const mult = difficulty === "hard" ? 1.5 : difficulty === "nightmare" ? 2.5 : 1.0;
-    const result = performTurnBasedBattle(playerTeam, currentEnemyTeam);
     
-    if (result.victory) {
-      const rewards = { 
-        gems: Math.floor((50 + selectedStage * 10) * mult), 
-        exp: Math.floor((100 + selectedStage * 20) * mult),
-        materials: { 
-          "Gold Coins": Math.floor((100 + selectedStage * 5) * mult), 
-          "Enhancement Stones": Math.floor((2 + selectedStage / 10) * mult) 
-        }
-      };
-      addGems(rewards.gems);
-      addExpToPlayer(rewards.exp);
-      addMaterials(rewards.materials);
-      playerTeam.forEach(c => {
-        if (c.instanceId) {
-          addExpToCard(c.instanceId, Math.floor(rewards.exp / playerTeam.length));
-        }
-      });
-      
-      if (selectedStage >= highestStage) {
-        setHighestStage(selectedStage + 1);
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          await supabase.from("player_stats").upsert({ 
-            user_id: user.id, 
-            highest_stage: selectedStage + 1 
-          }, { onConflict: 'user_id' });
-        }
-        if (selectedStage === 50 && difficulty === "normal") { 
-          setUnlockedDifficulties(p => [...p, "hard"]); 
-          toast.success("🎉 HARD MODE UNLOCKED!"); 
-        }
-        if (selectedStage === 50 && difficulty === "hard") { 
-          setUnlockedDifficulties(p => [...p, "nightmare"]); 
-          toast.success("🎉 NIGHTMARE MODE UNLOCKED!"); 
-        }
+    const rewards = { 
+      gems: Math.floor((50 + selectedStage * 10) * mult), 
+      exp: Math.floor((100 + selectedStage * 20) * mult),
+      materials: { 
+        "Gold Coins": Math.floor((100 + selectedStage * 5) * mult), 
+        "Enhancement Stones": Math.floor((2 + selectedStage / 10) * mult) 
       }
-      
-      setIsBattling(false);
-      setBattleRewards(rewards);
-      setBattlePhase("victory");
-    } else {
-      setIsBattling(false);
-      toast.error("💀 Defeat! Strengthen your team.");
-      setBattlePhase("complete");
-      setSelectedStage(null);
+    };
+    
+    addGems(rewards.gems);
+    addExpToPlayer(rewards.exp);
+    addMaterials(rewards.materials);
+    playerTeam.forEach(c => {
+      if (c.instanceId) {
+        addExpToCard(c.instanceId, Math.floor(rewards.exp / playerTeam.length));
+      }
+    });
+    
+    if (selectedStage >= highestStage) {
+      setHighestStage(selectedStage + 1);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("player_stats").upsert({ 
+          user_id: user.id, 
+          highest_stage: selectedStage + 1 
+        }, { onConflict: 'user_id' });
+      }
+      if (selectedStage === 50 && difficulty === "normal") { 
+        setUnlockedDifficulties(p => [...p, "hard"]); 
+        toast.success("🎉 HARD MODE UNLOCKED!"); 
+      }
+      if (selectedStage === 50 && difficulty === "hard") { 
+        setUnlockedDifficulties(p => [...p, "nightmare"]); 
+        toast.success("🎉 NIGHTMARE MODE UNLOCKED!"); 
+      }
     }
+    
+    setBattleRewards(rewards);
+    setBattlePhase("victory");
+  };
+
+  const handleBattleDefeat = () => {
+    toast.error("💀 Defeat! Strengthen your team.");
+    setBattlePhase("complete");
+    setSelectedStage(null);
   };
 
   return (
@@ -254,15 +244,17 @@ const Campaign = () => {
           </div>
         </Card>
 
-        {battlePhase === "intro" && selectedStage && (
-          <BattleScreen
+        {battlePhase === "combat" && selectedStage && (
+          <SimpleBattle
             playerTeam={playerTeam}
             enemyTeam={currentEnemyTeam}
-            onAnimationComplete={proceedToCombat}
+            onVictory={handleBattleVictory}
+            onDefeat={handleBattleDefeat}
+            autoPlay={true}
           />
         )}
 
-        {!isBattling && (
+        {battlePhase === "complete" && (
           <Tabs defaultValue="1">
             <TabsList className="grid w-full grid-cols-5 mb-6">
               {[1, 2, 3, 4, 5].map(c => (
