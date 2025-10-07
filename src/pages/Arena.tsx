@@ -12,6 +12,7 @@ import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
 import { historicalCharacters } from "@/data/historicalCharacters";
 import Navigation from "@/components/Navigation";
 
+
 const Arena = () => {
   const [playerTeam, setPlayerTeam] = useState<Character[]>([]);
   const [isSearching, setIsSearching] = useState(false);
