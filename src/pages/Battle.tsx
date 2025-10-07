@@ -176,40 +176,18 @@ const Battle = () => {
     log: [],
   });
 
-  // Tower state - 500 floors
+  // Tower state
   const [towerFloors, setTowerFloors] = useState<TowerFloor[]>(
-    Array.from({ length: 500 }, (_, i) => ({
+    Array.from({ length: 100 }, (_, i) => ({
       floor: i + 1,
       enemies: Math.min(3 + Math.floor(i / 10), 7),
-      difficulty: 1 + i * 0.15,
+      difficulty: 1 + i * 0.1,
       rewards: {
-        gems: 50 + i * 15,
-        exp: 100 + i * 30,
+        gems: 50 + i * 10,
+        exp: 100 + i * 20,
       },
       cleared: false,
     }))
-  );
-  
-  // Boss Battles - 500 stages
-  const [bossStages, setBossStages] = useState<Stage[]>(
-    Array.from({ length: 500 }, (_, i) => {
-      const stageId = i + 1;
-      return {
-        id: stageId,
-        name: `Boss Stage ${stageId}`,
-        difficulty: stageId > 400 ? "Nightmare" : stageId > 300 ? "Expert" : stageId > 200 ? "Hard" : stageId > 100 ? "Normal" : "Easy",
-        enemies: 1,
-        recommendedPower: 10000 + stageId * 500,
-        rewards: {
-          gems: 100 + stageId * 20,
-          exp: 200 + stageId * 50,
-        },
-        background: stageId % 2 === 0 ? battleBg2 : battleBg1,
-        cleared: false,
-        enemyTeam: [generateBossEnemy(stageId, "boss")],
-        isBoss: true,
-      };
-    })
   );
 
   // Check for offline rewards on mount
@@ -619,8 +597,7 @@ const Battle = () => {
   const handleTowerVictory = async () => {
     if (!selectedStage || !selectedTowerCharacter) return;
     
-    const isBossMode = selectedStage.isBoss;
-    const stageId = isBossMode ? selectedStage.id : selectedStage.id - 1000;
+    const floorNumber = selectedStage.id - 1000;
     
     // Victory - distribute rewards
     addGems(selectedStage.rewards.gems);
@@ -631,41 +608,27 @@ const Battle = () => {
       addExpToCard(selectedTowerCharacter.instanceId, selectedStage.rewards.exp);
     }
     
-    // Equipment drops
-    const equipmentDrops = calculateEquipmentDrops(stageId, isBossMode ? "boss" : "tower");
-    if (isBossMode) {
-      const guaranteedDrop = getBossGuaranteedDrop(stageId);
-      equipmentDrops.push(guaranteedDrop);
-    }
+    // Equipment drops for tower
+    const equipmentDrops = calculateEquipmentDrops(floorNumber, "tower");
     
-    // Mark as cleared
-    if (isBossMode) {
-      setBossStages(prev => 
-        prev.map(s => 
-          s.id === stageId 
-            ? { ...s, cleared: true } 
-            : s
-        )
-      );
-    } else {
-      setTowerFloors(prev => 
-        prev.map(f => 
-          f.floor === stageId 
-            ? { ...f, cleared: true } 
-            : f
-        )
-      );
-      
-      // Save tower progress to cloud
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase
-          .from("player_stats")
-          .upsert({
-            user_id: user.id,
-            tower_floor: stageId,
-          });
-      }
+    // Mark floor as cleared
+    setTowerFloors(prev => 
+      prev.map(f => 
+        f.floor === floorNumber 
+          ? { ...f, cleared: true } 
+          : f
+      )
+    );
+    
+    // Save tower progress to cloud
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase
+        .from("player_stats")
+        .upsert({
+          user_id: user.id,
+          tower_floor: floorNumber,
+        });
     }
     
     // Add materials
@@ -674,9 +637,7 @@ const Battle = () => {
       "Gold Coins": Math.floor(Math.random() * 300 + 200),
     });
     
-    let successMsg = isBossMode 
-      ? `🏆 Boss Stage ${stageId} Cleared! +${selectedStage.rewards.gems} gems, +${selectedStage.rewards.exp} EXP!`
-      : `⭐ Floor ${stageId} Cleared! +${selectedStage.rewards.gems} gems, +${selectedStage.rewards.exp} EXP!`;
+    let successMsg = `⭐ Floor ${floorNumber} Cleared! +${selectedStage.rewards.gems} gems, +${selectedStage.rewards.exp} EXP!`;
     if (equipmentDrops.length > 0) {
       successMsg += ` 🎁 ${formatEquipmentDrops(equipmentDrops)}`;
     }
@@ -1071,116 +1032,52 @@ const Battle = () => {
               </TabsContent>
               
               <TabsContent value="boss" className="mt-6">
-                <Card className="mb-6 p-6 bg-gradient-to-r from-destructive/10 to-accent/10 border-destructive/30">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-2xl font-bold text-destructive">Boss Battle Challenge</h3>
-                    <Badge variant="outline" className="text-sm">
-                      500 Stages
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    Face increasingly powerful bosses across 500 stages. Card attributes and skills determine battle outcomes!
-                  </p>
-                  <div className="grid grid-cols-3 gap-4 text-center text-xs">
-                    <div className="p-2 bg-card rounded">
-                      <div className="font-bold text-primary">Attributes Matter</div>
-                      <div className="text-muted-foreground">Attack, Defense, HP</div>
-                    </div>
-                    <div className="p-2 bg-card rounded">
-                      <div className="font-bold text-primary">Skills Active</div>
-                      <div className="text-muted-foreground">Special abilities</div>
-                    </div>
-                    <div className="p-2 bg-card rounded">
-                      <div className="font-bold text-primary">Turn-Based</div>
-                      <div className="text-muted-foreground">Strategic combat</div>
-                    </div>
-                  </div>
-                </Card>
-                
-                <div className="space-y-2 max-h-[600px] overflow-y-auto">
-                  {bossStages.slice(0, 50).map((stage) => (
+                <div className="grid gap-4">
+                  {worldBosses.map((boss) => (
                     <Card 
-                      key={stage.id}
-                      className={`p-4 cursor-pointer hover:scale-102 transition-transform ${
-                        stage.cleared ? 'opacity-60 bg-secondary/20' : 'gradient-card'
-                      }`}
-                      onClick={() => {
-                        if (stage.id > 1 && !bossStages[stage.id - 2].cleared) {
-                          toast.error("Complete the previous boss stage first!");
-                          return;
-                        }
-                        if (inventory.ownedCards.length === 0) {
-                          toast.error("You need characters to battle!");
-                          return;
-                        }
-                        const strongest = inventory.ownedCards.reduce((prev, current) => 
-                          current.power > prev.power ? current : prev
-                        );
-                        setSelectedTowerCharacter(strongest);
-                        setTowerEnemy(stage.enemyTeam![0]);
-                        setSelectedStage(stage);
-                        setShowTurnBasedBattle(true);
-                      }}
+                      key={boss.id}
+                      className="overflow-hidden hover:scale-102 transition-transform cursor-pointer gradient-card"
+                      onClick={() => startBossBattle(boss)}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-destructive">
-                            <img 
-                              src={stage.enemyTeam![0].image}
-                              alt={stage.enemyTeam![0].name}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <div>
-                            <div className="font-bold flex items-center gap-2">
-                              <Skull className="w-4 h-4 text-destructive" />
-                              Stage {stage.id}: {stage.enemyTeam![0].name}
-                            </div>
-                            <Badge className={`${difficultyColors[stage.difficulty]} text-xs`}>
-                              {stage.difficulty}
-                            </Badge>
-                            <div className="text-xs text-muted-foreground mt-1">
-                              Power: {stage.enemyTeam![0].power.toLocaleString()}
+                      <div className="flex">
+                        <div 
+                          className="w-32 h-32 bg-cover bg-center"
+                          style={{ backgroundImage: `url(${boss.image})` }}
+                        />
+                        <div className="flex-1 p-4">
+                          <div className="flex items-start justify-between mb-2">
+                            <div>
+                              <h3 className="font-bold text-lg flex items-center gap-2">
+                                <Skull className="w-5 h-5 text-red-500" />
+                                {boss.name}
+                              </h3>
+                              <Badge className={difficultyColors[boss.difficulty]}>
+                                {boss.difficulty}
+                              </Badge>
                             </div>
                           </div>
-                        </div>
-                        <div className="text-right">
-                          {stage.cleared ? (
-                            <Badge variant="secondary">✓ Cleared</Badge>
-                          ) : (
-                            <div className="text-xs space-y-1">
-                              <div><Trophy className="w-3 h-3 inline" /> {stage.rewards.gems} gems</div>
-                              <div><Star className="w-3 h-3 inline" /> {stage.rewards.exp} exp</div>
-                            </div>
-                          )}
+                          <div className="grid grid-cols-3 gap-2 text-xs mb-2">
+                            <div><Heart className="w-3 h-3 inline" /> {boss.hp.toLocaleString()}</div>
+                            <div><Swords className="w-3 h-3 inline" /> {boss.attack}</div>
+                            <div><Shield className="w-3 h-3 inline" /> {boss.defense}</div>
+                          </div>
+                          <div className="flex gap-2 text-xs flex-wrap">
+                            {boss.skills.map((skill) => (
+                              <Badge key={skill} variant="outline" className="text-xs">
+                                {skill}
+                              </Badge>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </Card>
                   ))}
                 </div>
-                
-                {bossStages.filter(s => s.cleared).length < 50 && (
-                  <div className="mt-4 text-center text-sm text-muted-foreground">
-                    Complete stages to unlock more boss challenges
-                  </div>
-                )}
               </TabsContent>
               
               <TabsContent value="tower" className="mt-6">
-                <Card className="mb-6 p-6 bg-gradient-to-r from-primary/10 to-accent/10 border-primary/30">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-2xl font-bold gradient-primary bg-clip-text text-transparent">Tower Challenge</h3>
-                    <Badge variant="outline" className="text-sm">
-                      500 Floors
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Climb 500 floors of increasing difficulty. Each floor requires strategic use of your hero's attributes and skills!
-                  </p>
-                </Card>
-                
                 <div className="space-y-2 max-h-[600px] overflow-y-auto">
-                  {towerFloors.slice(0, 50).map((floor) => (
+                  {towerFloors.slice(0, 20).map((floor) => (
                     <Card 
                       key={floor.floor}
                       className={`p-4 cursor-pointer hover:scale-102 transition-transform ${
