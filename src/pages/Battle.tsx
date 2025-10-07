@@ -19,6 +19,7 @@ import { convertToBattleCharacter, generateEnemyTeam as generateEnemyBattleTeam,
 import { generateEnemyTeam, generateBossEnemy } from "@/utils/enemyGenerator";
 import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
+import { useAppLifecycle } from "@/hooks/useAppLifecycle";
 import { toast } from "sonner";
 import battleBg1 from "@/assets/battle-bg-1.jpg";
 import battleBg2 from "@/assets/battle-bg-2.jpg";
@@ -96,6 +97,18 @@ const Battle = () => {
   const [showTurnBasedBattle, setShowTurnBasedBattle] = useState(false);
   const [towerEnemy, setTowerEnemy] = useState<Character | null>(null);
 
+  // Setup app lifecycle listeners for automatic saving
+  useAppLifecycle({
+    onBackground: () => {
+      saveOfflineTime();
+      console.log("Battle: Saving progress on background");
+    },
+    onBeforeUnload: () => {
+      saveOfflineTime();
+      console.log("Battle: Saving progress before unload");
+    },
+  });
+
   // Load saved data from cloud
   useEffect(() => {
     const loadData = async () => {
@@ -112,6 +125,16 @@ const Battle = () => {
         if (stats) {
           setHighestStage(stats.highest_stage || 1);
           setCurrentStageProgress(stats.highest_stage || 1);
+          console.log(`✅ Loaded progress: Stage ${stats.highest_stage}, Tower Floor ${stats.tower_floor}`);
+        } else {
+          // Try loading from localStorage backup
+          const localStage = localStorage.getItem("battle_highest_stage");
+          if (localStage) {
+            const stage = parseInt(localStage);
+            setHighestStage(stage);
+            setCurrentStageProgress(stage);
+            console.log(`✅ Loaded from localStorage backup: Stage ${stage}`);
+          }
         }
       }
       
@@ -279,12 +302,23 @@ const Battle = () => {
   const saveHighestStage = async (stage: number) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      await supabase
+      // Immediate save with no debounce to prevent data loss
+      const { error } = await supabase
         .from("player_stats")
         .upsert({
           user_id: user.id,
           highest_stage: stage,
+        }, {
+          onConflict: 'user_id'
         });
+      
+      if (error) {
+        console.error("Error saving highest stage:", error);
+      } else {
+        console.log(`✅ Saved highest stage: ${stage}`);
+        // Also save to localStorage as backup
+        localStorage.setItem("battle_highest_stage", stage.toString());
+      }
     }
   };
 
@@ -299,7 +333,7 @@ const Battle = () => {
     });
   };
 
-  const skipBattle = (stage: Stage) => {
+  const skipBattle = async (stage: Stage) => {
     if (playerTeam.length === 0) {
       toast.error("Select a team first!");
       return;
@@ -342,10 +376,11 @@ const Battle = () => {
       
       setStages((prev) => prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s)));
       
-      // Update highest stage
+      // Update highest stage - save immediately
       if (stage.id > highestStage) {
         setHighestStage(stage.id);
-        saveHighestStage(stage.id);
+        await saveHighestStage(stage.id);
+        setCurrentStageProgress(stage.id);
       }
       
       addMaterials({
@@ -391,7 +426,7 @@ const Battle = () => {
     });
 
     // Wait for cinematic animation
-    setTimeout(() => {
+    setTimeout(async () => {
       // Perform instant power-based battle
       const playerBattleTeam = playerTeam.map((char) =>
         convertToBattleCharacter(char)
@@ -431,10 +466,11 @@ const Battle = () => {
           prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s))
         );
         
-        // Update highest stage
+        // Update highest stage - save immediately
         if (stage.id > highestStage) {
           setHighestStage(stage.id);
-          saveHighestStage(stage.id);
+          await saveHighestStage(stage.id);
+          setCurrentStageProgress(stage.id);
         }
         
         // Add materials
