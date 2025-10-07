@@ -12,6 +12,7 @@ import Battle from "./pages/Battle";
 import Arena from "./pages/Arena";
 import Events from "./pages/Events";
 import Leaderboard from "./pages/Leaderboard";
+import Shop from "./pages/Shop";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +33,7 @@ const App = () => (
           <Route path="/arena" element={<Arena />} />
           <Route path="/events" element={<Events />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
+          <Route path="/shop" element={<Shop />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

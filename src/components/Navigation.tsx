@@ -1,10 +1,20 @@
 import { Link, useLocation } from "react-router-dom";
-import { Swords, Users, Sparkles, BookOpen, Shield, Trophy, Calendar, Award } from "lucide-react";
+import { Swords, Users, Sparkles, BookOpen, Shield, Trophy, Calendar, Award, Menu, LogOut, User, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AIGuideChat from "./AIGuideChat";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "./ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 
 const Navigation = () => {
   const location = useLocation();
+  const { user, signOut } = useAuth();
   
   const links = [
     { to: "/", label: "Home", icon: Swords },
@@ -15,6 +25,7 @@ const Navigation = () => {
     { to: "/arena", label: "Arena", icon: Trophy },
     { to: "/events", label: "Events", icon: Calendar },
     { to: "/leaderboard", label: "Ranks", icon: Award },
+    { to: "/shop", label: "Shop", icon: ShoppingCart },
   ];
 
   return (
@@ -22,6 +33,35 @@ const Navigation = () => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-2">
+            {user && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <Menu className="w-5 h-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem asChild>
+                    <Link to="/shop" className="flex items-center gap-2 cursor-pointer">
+                      <ShoppingCart className="w-4 h-4" />
+                      Shop
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={signOut} className="text-destructive">
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Logout
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {!user && (
+              <Link to="/auth">
+                <Button variant="ghost" size="icon">
+                  <User className="w-5 h-5" />
+                </Button>
+              </Link>
+            )}
             <Sparkles className="w-6 h-6 text-primary animate-pulse" />
             <h1 className="text-2xl font-bold gradient-primary bg-clip-text text-transparent">
               Battle Heroines
