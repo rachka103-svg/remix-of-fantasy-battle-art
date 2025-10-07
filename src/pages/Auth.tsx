@@ -6,7 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Sparkles, UserPlus, LogIn, UserCircle } from "lucide-react";
+import { Sparkles, UserPlus, LogIn, UserCircle, Chrome, Apple as AppleIcon } from "lucide-react";
+import { FaFacebook } from "react-icons/fa";
 import heroBanner from "@/assets/hero-banner.jpg";
 import { signUpSchema, signInSchema } from "@/lib/validations/auth";
 import { z } from "zod";
@@ -93,7 +94,81 @@ const Auth = () => {
   };
 
   const handleGuestLogin = async () => {
-    toast.error("Guest login has been disabled for security. Please create an account.");
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInAnonymously();
+      
+      if (error) {
+        toast.error(error.message);
+      } else {
+        toast.success("Signed in as guest! Your progress will be saved to this device.");
+        navigate("/gallery");
+      }
+    } catch (error) {
+      toast.error("Failed to sign in as guest");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/gallery`,
+        },
+      });
+      
+      if (error) {
+        toast.error(error.message);
+      }
+    } catch (error) {
+      toast.error("Failed to sign in with Google");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAppleSignIn = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'apple',
+        options: {
+          redirectTo: `${window.location.origin}/gallery`,
+        },
+      });
+      
+      if (error) {
+        toast.error(error.message);
+      }
+    } catch (error) {
+      toast.error("Failed to sign in with Apple");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFacebookSignIn = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'facebook',
+        options: {
+          redirectTo: `${window.location.origin}/gallery`,
+        },
+      });
+      
+      if (error) {
+        toast.error(error.message);
+      }
+    } catch (error) {
+      toast.error("Failed to sign in with Facebook");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -177,6 +252,56 @@ const Auth = () => {
               )}
             </Button>
           </form>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Button
+              variant="outline"
+              onClick={handleGoogleSignIn}
+              disabled={loading}
+              className="w-full"
+            >
+              <Chrome className="w-4 h-4 mr-2" />
+              Google
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleAppleSignIn}
+              disabled={loading}
+              className="w-full"
+            >
+              <AppleIcon className="w-4 h-4 mr-2" />
+              Apple
+            </Button>
+          </div>
+
+          <Button
+            variant="outline"
+            onClick={handleFacebookSignIn}
+            disabled={loading}
+            className="w-full"
+          >
+            <FaFacebook className="w-4 h-4 mr-2" />
+            Facebook
+          </Button>
+
+          <Button
+            variant="outline"
+            onClick={handleGuestLogin}
+            disabled={loading}
+            className="w-full"
+          >
+            <UserCircle className="w-4 h-4 mr-2" />
+            Continue as Guest
+          </Button>
 
           <Button
             variant="ghost"

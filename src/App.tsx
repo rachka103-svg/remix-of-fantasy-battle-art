@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { GameLoadingScreen } from "@/components/GameLoadingScreen";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { DebugMenu } from "@/components/DebugMenu";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Gallery from "./pages/Gallery";
@@ -55,6 +56,7 @@ const App = () => {
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <DebugMenu />
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
