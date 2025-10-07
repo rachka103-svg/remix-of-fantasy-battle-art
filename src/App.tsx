@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { GameLoadingScreen } from "@/components/GameLoadingScreen";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Gallery from "./pages/Gallery";
@@ -37,18 +38,20 @@ const App = () => {
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/gallery" element={<Gallery />} />
-            <Route path="/generate" element={<GenerateCharacters />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/summon" element={<Summon />} />
-            <Route path="/team" element={<Team />} />
-            <Route path="/battle" element={<Battle />} />
-            <Route path="/campaign" element={<Campaign />} />
-            <Route path="/arena" element={<Arena />} />
-            <Route path="/events" element={<Events />} />
-            <Route path="/leaderboard" element={<Leaderboard />} />
-            <Route path="/shop" element={<Shop />} />
-            <Route path="/equipment-gacha" element={<EquipmentGacha />} />
+            
+            {/* Protected game routes */}
+            <Route path="/gallery" element={<ProtectedRoute><Gallery /></ProtectedRoute>} />
+            <Route path="/generate" element={<ProtectedRoute><GenerateCharacters /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+            <Route path="/summon" element={<ProtectedRoute><Summon /></ProtectedRoute>} />
+            <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
+            <Route path="/battle" element={<ProtectedRoute><Battle /></ProtectedRoute>} />
+            <Route path="/campaign" element={<ProtectedRoute><Campaign /></ProtectedRoute>} />
+            <Route path="/arena" element={<ProtectedRoute><Arena /></ProtectedRoute>} />
+            <Route path="/events" element={<ProtectedRoute><Events /></ProtectedRoute>} />
+            <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
+            <Route path="/shop" element={<ProtectedRoute><Shop /></ProtectedRoute>} />
+            <Route path="/equipment-gacha" element={<ProtectedRoute><EquipmentGacha /></ProtectedRoute>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
