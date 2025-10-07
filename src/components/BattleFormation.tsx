@@ -1,9 +1,9 @@
-import { BattleCharacter } from "@/types/battle";
+import { Character } from "@/types/character";
 import { Card } from "@/components/ui/card";
 import { Zap } from "lucide-react";
 
 interface BattleFormationProps {
-  team: BattleCharacter[];
+  team: Character[];
   isPlayer: boolean;
 }
 
@@ -44,16 +44,12 @@ const BattleFormation = ({ team, isPlayer }: BattleFormationProps) => {
               </div>
 
               <div className="space-y-1">
-                {char.skills.map((skill, i) => (
+                {char.skills.slice(0, 2).map((skill, i) => (
                   <div
                     key={i}
-                    className={`text-xs px-2 py-1 rounded ${
-                      skill.type === "team_boost"
-                        ? "bg-green-500/20 text-green-400"
-                        : "bg-red-500/20 text-red-400"
-                    }`}
+                    className="text-xs px-2 py-1 rounded bg-primary/20 text-primary truncate"
                   >
-                    {skill.type === "team_boost" ? "↑" : "↓"} {skill.percentage}%
+                    {skill.name}
                   </div>
                 ))}
               </div>

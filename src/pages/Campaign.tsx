@@ -12,8 +12,7 @@ import { useAppLifecycle } from "@/hooks/useAppLifecycle";
 import { Character } from "@/types/character";
 import { campaignStages, getStageData, getChapterStages } from "@/data/campaignStory";
 import { generateEnemyTeam, generateBossEnemy } from "@/utils/enemyGenerator";
-import { convertToBattleCharacter } from "@/utils/battleEngine";
-import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
+import { performTurnBasedBattle } from "@/utils/battleEngine";
 import { CampaignDialogue } from "@/components/CampaignDialogue";
 import { CombatLog } from "@/components/CombatLog";
 import { supabase } from "@/integrations/supabase/client";
@@ -128,10 +127,7 @@ const Campaign = () => {
       : generateEnemyTeam(id, data.enemyCount, "campaign");
     
     const enemies = baseEnemies.map(e => applyDifficultyToEnemy(e, mult));
-    const result = performPowerBasedBattle(
-      playerTeam.map(convertToBattleCharacter), 
-      enemies.map(convertToBattleCharacter)
-    );
+    const result = performTurnBasedBattle(playerTeam, enemies);
     
     for (const log of result.logs) {
       await new Promise(r => setTimeout(r, 500));

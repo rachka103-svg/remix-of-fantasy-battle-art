@@ -15,9 +15,8 @@ import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box
 import BattleFormation from "@/components/BattleFormation";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
-import { convertToBattleCharacter, generateEnemyTeam as generateEnemyBattleTeam, generateBoss } from "@/utils/battleEngine";
+import { performTurnBasedBattle } from "@/utils/battleEngine";
 import { generateEnemyTeam, generateBossEnemy } from "@/utils/enemyGenerator";
-import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import { useAppLifecycle } from "@/hooks/useAppLifecycle";
 import { toast } from "sonner";
@@ -348,11 +347,8 @@ const Battle = () => {
       }
     }
 
-    const playerBattleTeam = playerTeam.map((char) => convertToBattleCharacter(char));
-    const enemyBattleTeam = stage.enemyTeam 
-      ? stage.enemyTeam.map(e => convertToBattleCharacter(e))
-      : generateEnemyBattleTeam(stage.id, stage.enemies, 1.0);
-    const result = performPowerBasedBattle(playerBattleTeam, enemyBattleTeam);
+    const enemyTeam = stage.enemyTeam || generateEnemyTeam(stage.id, stage.enemies, "campaign");
+    const result = performTurnBasedBattle(playerTeam, enemyTeam);
 
     if (result.victory) {
       const stageRewards = stage.rewards;
@@ -427,15 +423,9 @@ const Battle = () => {
 
     // Wait for cinematic animation
     setTimeout(async () => {
-      // Perform instant power-based battle
-      const playerBattleTeam = playerTeam.map((char) =>
-        convertToBattleCharacter(char)
-      );
-      const enemyBattleTeam = stage.enemyTeam 
-        ? stage.enemyTeam.map(e => convertToBattleCharacter(e))
-        : generateEnemyBattleTeam(stage.id, stage.enemies, 1.0);
-
-      const result = performPowerBasedBattle(playerBattleTeam, enemyBattleTeam);
+      // Perform turn-based RPG battle
+      const enemyTeam = stage.enemyTeam || generateEnemyTeam(stage.id, stage.enemies, "campaign");
+      const result = performTurnBasedBattle(playerTeam, enemyTeam);
 
       if (result.victory) {
         // Victory - distribute rewards
@@ -537,13 +527,10 @@ const Battle = () => {
 
     // Wait for cinematic animation
     setTimeout(() => {
-      // Perform instant power-based battle
-      const playerBattleTeam = playerTeam.map((char) =>
-        convertToBattleCharacter(char)
-      );
-      const bossBattleChar = generateBoss(parseInt(boss.id.replace('boss_', '')), boss.name);
+      // Create boss as a Character object
+      const bossCharacter = generateBossEnemy(parseInt(boss.id.replace('boss_', '')), "boss");
 
-      const result = performPowerBasedBattle(playerBattleTeam, [bossBattleChar]);
+      const result = performTurnBasedBattle(playerTeam, [bossCharacter]);
 
       if (result.victory) {
         // Victory - distribute rewards
@@ -757,7 +744,7 @@ const Battle = () => {
                   </div>
                 ) : playerTeam.length > 0 && (
                   <BattleFormation 
-                    team={playerTeam.map(char => convertToBattleCharacter(char))} 
+                    team={playerTeam} 
                     isPlayer={true}
                   />
                 )}

@@ -7,8 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Swords, Trophy, Target, Shield } from "lucide-react";
 import { Character } from "@/types/character";
 import { BattleCharacter } from "@/types/battle";
-import { convertToBattleCharacter } from "@/utils/battleEngine";
-import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
+import { performTurnBasedBattle } from "@/utils/battleEngine";
 import { historicalCharacters } from "@/data/historicalCharacters";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import Navigation from "@/components/Navigation";
@@ -92,23 +91,20 @@ const Arena = () => {
       const availableChars = [...historicalCharacters].sort(() => Math.random() - 0.5);
       const botCharacters = availableChars.slice(0, botTeamSize);
       
-      // Scale bot power based on player rating
+      // Scale bot stats based on player rating
       const scaleFactor = 0.8 + (pvpRating / 2000);
-      const opponentTeam: BattleCharacter[] = botCharacters.map(char => {
-        const battleChar = convertToBattleCharacter(char);
-        return {
-          ...battleChar,
-          power: Math.floor(battleChar.power * scaleFactor),
-        };
-      });
-
-      // Convert player team
-      const playerBattleTeam: BattleCharacter[] = playerTeam.slice(0, 3).map(char => 
-        convertToBattleCharacter(char)
-      );
+      const scaledBotTeam = botCharacters.map(char => ({
+        ...char,
+        stats: {
+          ...char.stats,
+          hp: Math.floor(char.stats.hp * scaleFactor),
+          attack: Math.floor(char.stats.attack * scaleFactor),
+          defense: Math.floor(char.stats.defense * scaleFactor),
+        },
+      }));
 
       // Start cinematic battle simulation
-      simulateCinematicBattle(playerBattleTeam, opponentTeam, botCharacters, user.id);
+      simulateCinematicBattle(playerTeam.slice(0, 3), scaledBotTeam, user.id);
     } catch (error) {
       console.error("Arena error:", error);
       toast({
@@ -121,12 +117,11 @@ const Arena = () => {
   };
 
   const simulateCinematicBattle = async (
-    playerBattleTeam: BattleCharacter[],
-    opponentTeam: BattleCharacter[],
-    botCharacters: Character[],
+    playerBattleTeam: Character[],
+    opponentTeam: Character[],
     userId: string
   ) => {
-    const opponentNames = botCharacters.map(c => c.name).join(", ");
+    const opponentNames = opponentTeam.map(c => c.name).join(", ");
     
     toast({
       title: "Match Found!",
@@ -136,8 +131,8 @@ const Arena = () => {
     // Brief delay for teams to appear
     await new Promise(resolve => setTimeout(resolve, 2000));
 
-    // Calculate powers and determine winner
-    const { victory } = performPowerBasedBattle(playerBattleTeam, opponentTeam);
+    // Perform turn-based battle
+    const { victory } = performTurnBasedBattle(playerBattleTeam, opponentTeam);
 
     const ratingChange = victory ? 15 : -10;
     const newRating = Math.max(0, pvpRating + ratingChange);
