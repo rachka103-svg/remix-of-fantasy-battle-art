@@ -13,8 +13,8 @@ import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box
 import BattleFormation from "@/components/BattleFormation";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
-import { convertToBattleCharacter } from "@/utils/battleEngine";
-import { performTurnBasedBattle } from "@/utils/turnBasedBattle";
+import { convertToBattleCharacter, generateEnemyTeam } from "@/utils/battleEngine";
+import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import { toast } from "sonner";
 import battleBg1 from "@/assets/battle-bg-1.jpg";
@@ -338,7 +338,10 @@ const Battle = () => {
                   </div>
                 </div>
                 {playerTeam.length > 0 ? (
-                  <BattleFormation team={playerTeam} />
+                  <BattleFormation 
+                    team={playerTeam.map(char => convertToBattleCharacter(char))} 
+                    isPlayer={true}
+                  />
                 ) : (
                   <div className="flex justify-center py-8">
                     <Users className="w-16 h-16 text-muted-foreground/50" />

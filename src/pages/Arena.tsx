@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Swords, Trophy, Target, Shield } from "lucide-react";
 import { Character } from "@/types/character";
 import { BattleCharacter } from "@/types/battle";
-import { performAutoBattle, convertToBattleCharacter } from "@/utils/battleEngine";
+import { convertToBattleCharacter } from "@/utils/battleEngine";
+import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
 import { historicalCharacters } from "@/data/historicalCharacters";
 import Navigation from "@/components/Navigation";
 
@@ -77,17 +78,13 @@ const Arena = () => {
       const availableChars = [...historicalCharacters].sort(() => Math.random() - 0.5);
       const botCharacters = availableChars.slice(0, botTeamSize);
       
-      // Scale bot stats based on player rating
+      // Scale bot power based on player rating
       const scaleFactor = 0.8 + (pvpRating / 2000); // Scale between 0.8 and 1.8
       const opponentTeam: BattleCharacter[] = botCharacters.map(char => {
         const battleChar = convertToBattleCharacter(char);
         return {
           ...battleChar,
-          hp: Math.floor(battleChar.hp * scaleFactor),
-          maxHp: Math.floor(battleChar.maxHp * scaleFactor),
-          attack: Math.floor(battleChar.attack * scaleFactor),
-          defense: Math.floor(battleChar.defense * scaleFactor),
-          speed: Math.floor(battleChar.speed * scaleFactor),
+          power: Math.floor(battleChar.power * scaleFactor),
         };
       });
 
@@ -116,7 +113,7 @@ const Arena = () => {
         convertToBattleCharacter(char)
       );
 
-      const { victory } = performAutoBattle(playerBattleTeam, opponentTeam);
+      const { victory } = performPowerBasedBattle(playerBattleTeam, opponentTeam);
 
       const ratingChange = victory ? 15 : -10;
       const newRating = Math.max(0, pvpRating + ratingChange);

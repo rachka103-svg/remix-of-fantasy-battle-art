@@ -1,22 +1,14 @@
-export interface BuffEffect {
-  type: "attack" | "defense" | "speed" | "critRate";
-  value: number;
+export interface SkillEffect {
+  type: "team_boost" | "enemy_debuff";
+  percentage: number; // Percentage modifier (e.g., 10 = 10% boost/reduction)
   duration: number;
 }
 
 export interface BattleCharacter {
   id: string;
   name: string;
-  role: string;
-  hp: number;
-  maxHp: number;
-  attack: number;
-  defense: number;
-  speed: number;
-  critRate: number;
-  skillCooldowns: number[];
-  buffs: BuffEffect[];
-  position: number; // 0-2 for front, 3-5 for back
+  power: number;
+  skills: SkillEffect[];
 }
 
 export interface BattleLog {

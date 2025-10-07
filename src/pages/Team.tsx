@@ -115,7 +115,18 @@ const Team = () => {
           </div>
 
           {selectedTeam.length > 0 ? (
-            <BattleFormation team={selectedTeam} formationBonus={formationBonus || undefined} />
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              {selectedTeam.map((char) => (
+                <Card key={char.id} className="p-3">
+                  <p className="font-bold text-sm truncate mb-2">{char.name}</p>
+                  <div className="flex items-center gap-1 mb-2">
+                    <Zap className="w-3 h-3 text-amber-500" />
+                    <span className="font-bold">{char.power}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Lv. {char.level}</p>
+                </Card>
+              ))}
+            </div>
           ) : (
             <div className="min-h-[300px] flex items-center justify-center border-2 border-dashed border-muted rounded-lg">
               <div className="text-center">
