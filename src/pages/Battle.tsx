@@ -432,6 +432,9 @@ const Battle = () => {
               }`}>
                 <div className="text-center mb-3">
                   <h3 className="text-lg font-bold text-primary mb-2">Your Team</h3>
+                  {battle.turn === 1 && (
+                    <p className="text-sm text-muted-foreground">{playerTeam.length} Heroes</p>
+                  )}
                   {battle.turn > 1 && (
                     <>
                       <div className="mb-2 flex items-center justify-center gap-2">
@@ -466,7 +469,20 @@ const Battle = () => {
                 battle.turn === 1 ? "translate-x-[200%] opacity-0" : "translate-x-0 opacity-100"
               }`}>
                 <div className="text-center mb-3">
-                  <h3 className="text-lg font-bold text-destructive mb-2">Enemy Forces</h3>
+                  <h3 className="text-lg font-bold text-destructive mb-2">
+                    {battle.stage?.isBoss ? "Boss" : "Enemy Forces"}
+                  </h3>
+                  {battle.turn === 1 && battle.stage?.isBoss && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-center gap-2 text-sm">
+                        <Heart className="w-4 h-4 text-red-500" />
+                        <span>HP: {battle.stage.recommendedPower.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  )}
+                  {battle.turn === 1 && !battle.stage?.isBoss && battle.stage?.enemyTeam && (
+                    <p className="text-sm text-muted-foreground">{battle.stage.enemyTeam.length} Enemies</p>
+                  )}
                   {battle.turn > 1 && battle.stage?.enemyTeam && (
                     <>
                       <div className="mb-2 flex items-center justify-center gap-2">
