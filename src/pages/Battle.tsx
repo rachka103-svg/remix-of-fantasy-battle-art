@@ -13,7 +13,7 @@ import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box
 import BattleFormation from "@/components/BattleFormation";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
-import { convertToBattleCharacter, generateEnemyTeam } from "@/utils/battleEngine";
+import { convertToBattleCharacter, generateEnemyTeam, generateBoss } from "@/utils/battleEngine";
 import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import { toast } from "sonner";
@@ -307,8 +307,92 @@ const Battle = () => {
   };
 
   const startBossBattle = (boss: Boss) => {
-    toast.info(`Boss Battle: ${boss.name} - ${boss.difficulty}`);
-    toast.warning("Boss battles require a full team of 5 heroes!");
+    if (playerTeam.length === 0) {
+      toast.error("You need a team! Go to Team page to create one.");
+      return;
+    }
+
+    if (playerTeam.length < 3) {
+      toast.warning("Boss battles are tough! Consider adding more heroes to your team.");
+    }
+
+    // Show cinematic battle intro
+    setBattle({
+      active: true,
+      stage: {
+        id: parseInt(boss.id.replace('boss_', '')),
+        name: boss.name,
+        difficulty: boss.difficulty,
+        enemies: 1,
+        recommendedPower: boss.hp,
+        rewards: boss.rewards,
+        background: battleBg2,
+        cleared: false,
+        isBoss: true,
+      },
+      playerHP: 100,
+      enemyHP: 100,
+      turn: 1,
+      log: ["Boss Battle starting..."],
+    });
+
+    // Wait for cinematic animation
+    setTimeout(() => {
+      // Perform instant power-based battle
+      const playerBattleTeam = playerTeam.map((char) =>
+        convertToBattleCharacter(char)
+      );
+      const bossBattleChar = generateBoss(parseInt(boss.id.replace('boss_', '')), boss.name);
+
+      const result = performPowerBasedBattle(playerBattleTeam, [bossBattleChar]);
+
+      if (result.victory) {
+        // Victory - distribute rewards
+        addGems(boss.rewards.gems);
+        
+        // Add EXP to player
+        addExpToPlayer(boss.rewards.exp);
+        
+        // Distribute EXP equally to all team members
+        const expPerCard = Math.floor(boss.rewards.exp / playerTeam.length);
+        playerTeam.forEach(card => {
+          if (card.instanceId) {
+            addExpToCard(card.instanceId, expPerCard);
+          }
+        });
+        
+        // Add materials
+        addMaterials(boss.rewards.materials);
+        
+        toast.success(`🏆 BOSS DEFEATED! +${boss.rewards.gems} gems, +${boss.rewards.exp} EXP!`);
+      } else {
+        toast.error("💀 Boss was too strong! Upgrade your team and try again.");
+      }
+
+      // Update battle with results
+      setBattle({
+        active: true,
+        stage: {
+          id: parseInt(boss.id.replace('boss_', '')),
+          name: boss.name,
+          difficulty: boss.difficulty,
+          enemies: 1,
+          recommendedPower: boss.hp,
+          rewards: boss.rewards,
+          background: battleBg2,
+          cleared: result.victory,
+          isBoss: true,
+        },
+        playerHP: result.victory ? 60 : 0,
+        enemyHP: result.victory ? 0 : 80,
+        turn: 2,
+        log: result.logs.map(l => `${l.attacker}: ${l.action}`),
+      });
+
+      setTimeout(() => {
+        setBattle({ active: false, stage: null, playerHP: 100, enemyHP: 100, turn: 1, log: [] });
+      }, 4000);
+    }, 3000);
   };
 
   const enterTowerFloor = (floor: TowerFloor) => {
