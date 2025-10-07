@@ -160,7 +160,7 @@ export const historicalCharacters: Character[] = [
   // Epic - Warriors, Generals, Noble Heroes
   createCharacter("joan-of-arc", "Joan of Arc", "Epic", "Saint Warrior", "Warrior", 8500, joanOfArc, "Pure-hearted and brave, she fights with divine conviction. Her faith makes her unstoppable on the battlefield."),
   createCharacter("tomoe-gozen", "Tomoe Gozen", "Epic", "Samurai", "Assassin", 8450, tomoeGozen, "Swift and deadly, she strikes from the shadows with precision. Honor guides her blade."),
-  createCharacter("mulan", "Hua Mulan", "Epic", "General", "Warrior", 8480, mulan, "Courageous and selfless, she disguised herself to protect her family. A true hero in every sense."),
+  createCharacter("hua-mulan-epic", "Hua Mulan", "Epic", "General", "Warrior", 8480, mulan, "Courageous and selfless, she disguised herself to protect her family. A true hero in every sense."),
   createCharacter("boudica", "Boudica", "Epic", "Queen Warrior", "Tank", 8420, boudica, "Fierce and vengeful, she stands as an iron wall against oppression. Her rage fuels her strength."),
   createCharacter("grace-omalley", "Grace O'Malley", "Epic", "Pirate Queen", "Archer", 8390, graceOmalley, "Free-spirited and cunning, she rules the seas with skill and charm. Adventure is in her blood."),
   createCharacter("artemisia", "Artemisia I", "Epic", "Naval Commander", "Warrior", 8460, artemisia, "Strategic and bold, she commands respect through tactical genius. The sea itself bends to her will."),
@@ -218,7 +218,7 @@ export const historicalCharacters: Character[] = [
   createCharacter("artemis", "Artemis", "Epic", "Goddess of the Hunt", "Archer", 8500, artemis, "Wild and untamed, she never misses her target. The forest is her domain."),
   createCharacter("ishtar", "Ishtar", "Epic", "Queen of Heaven", "Warrior", 8485, ishtar, "Radiant goddess of love and war. Beauty and ferocity walk hand in hand."),
   createCharacter("persephone", "Persephone", "Epic", "Queen of the Underworld", "Mage", 8475, persephone, "Dual nature of spring and death. Life and darkness flow from her touch."),
-  createCharacter("freydis", "Freydís Eiríksdóttir", "Epic", "Viking Shield-maiden", "Tank", 8465, freydis, "Fearless and wild, she embodies the untamed spirit of the north."),
+  createCharacter("freydis-epic", "Freydís Eiríksdóttir", "Epic", "Viking Shield-maiden", "Tank", 8465, freydis, "Fearless and wild, she embodies the untamed spirit of the north."),
   createCharacter("scathach", "Scáthach", "Epic", "Warrior Trainer", "Warrior", 8455, scathach, "Legendary Celtic warrior who trains heroes. Her spear technique is unmatched."),
   createCharacter("maeve", "Queen Medb", "Epic", "Irish Warrior Queen", "Tank", 8445, maeve, "Fierce and commanding, she leads armies with unbreakable will. Power is her birthright."),
   createCharacter("circe", "Circe", "Epic", "Sorceress", "Mage", 8435, circe, "Enchantress of transformation, she bends reality to her whims. Beware her potions."),
@@ -251,8 +251,8 @@ export const historicalCharacters: Character[] = [
   createCharacter("sekhmet", "Sekhmet", "Legendary", "Lion Goddess", "Warrior", 9925, charRare1, "Fierce warrior goddess with the head of a lioness. Her rage shakes the earth itself."),
   createCharacter("kali", "Kali", "Legendary", "Goddess of Time", "Assassin", 9920, charRare1, "Dark goddess of destruction and rebirth. Time itself bends to her eternal dance."),
   createCharacter("chang-e", "Chang'e", "Legendary", "Moon Goddess", "Mage", 9915, charRare1, "Immortal goddess dwelling on the moon. Her beauty and magic are timeless."),
-  createCharacter("boudicca-elite", "Boudicca Prime", "Legendary", "War Queen", "Tank", 9910, boudica, "The ultimate evolution of the rebel queen. Unstoppable force of vengeance."),
-  createCharacter("hypatia-prime", "Hypatia Prime", "Legendary", "Master Philosopher", "Mage", 9905, hypatia, "Ascended form of the greatest mathematician. Her wisdom transcends dimensions."),
+  createCharacter("boudicca-prime", "Boudicca Prime", "Legendary", "War Queen", "Tank", 9910, charRare1, "The ultimate evolution of the rebel queen. Unstoppable force of vengeance."),
+  createCharacter("hypatia-ascended", "Hypatia Ascended", "Legendary", "Master Philosopher", "Mage", 9905, charRare1, "Ascended form of the greatest mathematician. Her wisdom transcends dimensions."),
 
   // Epic Heroes (16)
   createCharacter("scylla", "Scylla", "Epic", "Sea Monster", "Archer", 8530, charRare1, "Once a beautiful nymph, now a multi-headed terror. Her aim never falters."),

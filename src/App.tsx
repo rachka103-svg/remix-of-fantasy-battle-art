@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Gallery from "./pages/Gallery";
+import GenerateCharacters from "./pages/GenerateCharacters";
+import Admin from "./pages/Admin";
 import Summon from "./pages/Summon";
 import Team from "./pages/Team";
 import Battle from "./pages/Battle";
@@ -27,6 +29,8 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/gallery" element={<Gallery />} />
+          <Route path="/generate" element={<GenerateCharacters />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/summon" element={<Summon />} />
           <Route path="/team" element={<Team />} />
           <Route path="/battle" element={<Battle />} />
