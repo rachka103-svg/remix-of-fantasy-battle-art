@@ -111,11 +111,11 @@ const Campaign = () => {
       addExpToCard(playerCharacter.instanceId, stage.rewards.exp);
     }
 
+    const nextStage = currentStage + 1;
+
     // Update highest stage
     if (currentStage >= highestStage) {
-      const newHighest = currentStage + 1;
-      setHighestStage(newHighest);
-      setCurrentStage(newHighest);
+      setHighestStage(nextStage);
 
       // Save to cloud
       const { data: { user } } = await supabase.auth.getUser();
@@ -124,20 +124,18 @@ const Campaign = () => {
           .from("player_stats")
           .upsert({
             user_id: user.id,
-            highest_stage: newHighest,
+            highest_stage: nextStage,
           });
       }
-    } else {
-      setCurrentStage(currentStage + 1);
     }
 
-    toast.success(`🎉 Victory! +${stage.rewards.gems} gems, +${stage.rewards.exp} EXP!`);
+    setCurrentStage(nextStage);
+
+    toast.success(`🎉 Victory! +${stage.rewards.gems} gems, +${stage.rewards.exp} EXP! Advancing to Stage ${nextStage}...`);
     
-    // Return to stage select
+    // Automatically proceed to next stage
     setTimeout(() => {
-      setInBattle(false);
-      setShowStageSelect(true);
-      setStage(null);
+      startStage(nextStage);
     }, 2000);
   };
 
