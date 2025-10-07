@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { Trophy, Crown, Medal, Award } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import { Button } from "@/components/ui/button";
 
 interface LeaderboardEntry {
   user_id: string;
@@ -14,13 +15,16 @@ interface LeaderboardEntry {
   highest_stage: number;
 }
 
+type RankingCategory = "pvp_rating" | "total_power" | "highest_stage" | "boss_raid" | "tower";
+
 const Leaderboard = () => {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [category, setCategory] = useState<RankingCategory>("pvp_rating");
 
   useEffect(() => {
     loadLeaderboard();
-  }, []);
+  }, [category]);
 
   const loadLeaderboard = async () => {
     try {
@@ -33,7 +37,7 @@ const Leaderboard = () => {
           total_power,
           highest_stage
         `)
-        .order("pvp_rating", { ascending: false })
+        .order(category, { ascending: false })
         .limit(100);
 
       if (data) {
@@ -82,11 +86,43 @@ const Leaderboard = () => {
       
       <div className="container mx-auto p-6 pt-20">
         <div className="max-w-4xl mx-auto space-y-6">
-          <div className="text-center space-y-2">
+          <div className="text-center space-y-4">
             <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
               Global Leaderboard
             </h1>
-            <p className="text-muted-foreground">Top players ranked by PVP rating</p>
+            
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button
+                variant={category === "pvp_rating" ? "default" : "outline"}
+                onClick={() => setCategory("pvp_rating")}
+              >
+                PVP Rating
+              </Button>
+              <Button
+                variant={category === "total_power" ? "default" : "outline"}
+                onClick={() => setCategory("total_power")}
+              >
+                Total Power
+              </Button>
+              <Button
+                variant={category === "highest_stage" ? "default" : "outline"}
+                onClick={() => setCategory("highest_stage")}
+              >
+                Campaign Stage
+              </Button>
+              <Button
+                variant={category === "boss_raid" ? "default" : "outline"}
+                onClick={() => setCategory("boss_raid")}
+              >
+                Boss Raid
+              </Button>
+              <Button
+                variant={category === "tower" ? "default" : "outline"}
+                onClick={() => setCategory("tower")}
+              >
+                Tower
+              </Button>
+            </div>
           </div>
 
           {loading ? (

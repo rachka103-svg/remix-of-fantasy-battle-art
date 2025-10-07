@@ -74,30 +74,6 @@ const Arena = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      // Generate bot team with actual characters
-      const botTeamSize = 3;
-      const availableChars = [...historicalCharacters].sort(() => Math.random() - 0.5);
-      const botCharacters = availableChars.slice(0, botTeamSize);
-      
-      // Scale bot power based on player rating
-      const scaleFactor = 0.8 + (pvpRating / 2000); // Scale between 0.8 and 1.8
-      const opponentTeam: BattleCharacter[] = botCharacters.map(char => {
-        const battleChar = convertToBattleCharacter(char);
-        return {
-          ...battleChar,
-          power: Math.floor(battleChar.power * scaleFactor),
-        };
-      });
-
-      // Show opponent team names
-      const opponentNames = botCharacters.map(c => c.name).join(", ");
-      toast({
-        title: "Opponent Found!",
-        description: `Fighting against: ${opponentNames}`,
-      });
-
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
       // Check if player has a team
       if (playerTeam.length === 0) {
         toast({
@@ -109,40 +85,28 @@ const Arena = () => {
         return;
       }
 
+      // Generate bot team with actual characters
+      const botTeamSize = 3;
+      const availableChars = [...historicalCharacters].sort(() => Math.random() - 0.5);
+      const botCharacters = availableChars.slice(0, botTeamSize);
+      
+      // Scale bot power based on player rating
+      const scaleFactor = 0.8 + (pvpRating / 2000);
+      const opponentTeam: BattleCharacter[] = botCharacters.map(char => {
+        const battleChar = convertToBattleCharacter(char);
+        return {
+          ...battleChar,
+          power: Math.floor(battleChar.power * scaleFactor),
+        };
+      });
+
       // Convert player team
       const playerBattleTeam: BattleCharacter[] = playerTeam.slice(0, 3).map(char => 
         convertToBattleCharacter(char)
       );
 
-      const { victory } = performPowerBasedBattle(playerBattleTeam, opponentTeam);
-
-      const ratingChange = victory ? 15 : -10;
-      const newRating = Math.max(0, pvpRating + ratingChange);
-
-      // Update stats
-      await supabase
-        .from("player_stats")
-        .update({
-          pvp_rating: newRating,
-          pvp_wins: victory ? wins + 1 : wins,
-          pvp_losses: victory ? losses : losses + 1,
-        })
-        .eq("user_id", user.id);
-
-      setPvpRating(newRating);
-      if (victory) {
-        setWins(wins + 1);
-      } else {
-        setLosses(losses + 1);
-      }
-
-      toast({
-        title: victory ? "Victory!" : "Defeat",
-        description: victory
-          ? `You won! Rating: ${newRating} (+${ratingChange})`
-          : `You lost. Rating: ${newRating} (${ratingChange})`,
-        variant: victory ? "default" : "destructive",
-      });
+      // Start cinematic battle simulation
+      simulateCinematicBattle(playerBattleTeam, opponentTeam, botCharacters, user.id);
     } catch (error) {
       console.error("Arena error:", error);
       toast({
@@ -150,9 +114,58 @@ const Arena = () => {
         description: "Failed to start arena match",
         variant: "destructive",
       });
-    } finally {
       setIsSearching(false);
     }
+  };
+
+  const simulateCinematicBattle = async (
+    playerBattleTeam: BattleCharacter[],
+    opponentTeam: BattleCharacter[],
+    botCharacters: Character[],
+    userId: string
+  ) => {
+    const opponentNames = botCharacters.map(c => c.name).join(", ");
+    
+    toast({
+      title: "Match Found!",
+      description: `Facing: ${opponentNames}`,
+    });
+
+    // Brief delay for teams to appear
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    // Calculate powers and determine winner
+    const { victory } = performPowerBasedBattle(playerBattleTeam, opponentTeam);
+
+    const ratingChange = victory ? 15 : -10;
+    const newRating = Math.max(0, pvpRating + ratingChange);
+
+    // Update stats
+    await supabase
+      .from("player_stats")
+      .update({
+        pvp_rating: newRating,
+        pvp_wins: victory ? wins + 1 : wins,
+        pvp_losses: victory ? losses : losses + 1,
+      })
+      .eq("user_id", userId);
+
+    setPvpRating(newRating);
+    if (victory) {
+      setWins(wins + 1);
+    } else {
+      setLosses(losses + 1);
+    }
+
+    toast({
+      title: victory ? "Victory!" : "Defeat",
+      description: victory
+        ? `You won! Rating: ${newRating} (+${ratingChange})`
+        : `You lost. Rating: ${newRating} (${ratingChange})`,
+      variant: victory ? "default" : "destructive",
+    });
+
+    setIsSearching(false);
   };
 
   return (

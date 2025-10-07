@@ -242,6 +242,53 @@ export const historicalCharacters: Character[] = [
   createCharacter("juno", "Juno", "Common", "Queen of Gods", "Tank", 6225, juno, "Regal and protective, she guards marriage and family. Majesty personified."),
   createCharacter("lysistrata", "Lysistrata", "Common", "Peacemaker", "Support", 6215, lysistrata, "Clever diplomat who ended war with wit. Peace through unconventional means."),
   createCharacter("brigid", "Brigid", "Common", "Celtic Goddess", "Support", 6235, brigid, "Triple goddess of healing, smithing, and poetry. Creative fire burns within."),
+
+  // 40 Additional Heroes - Mix of Historical & Mythological
+  // Legendary Heroes (8)
+  createCharacter("hera", "Hera", "Legendary", "Queen of Gods", "Tank", 9950, charRare1, "Majestic queen of Olympus, protector of marriage. Her wrath is legendary, her loyalty unbreakable."),
+  createCharacter("hecate", "Hecate", "Legendary", "Goddess of Magic", "Mage", 9945, charRare1, "Three-faced goddess of crossroads and sorcery. She commands shadows and ancient mysteries."),
+  createCharacter("tiamat", "Tiamat", "Legendary", "Dragon Goddess", "Warrior", 9935, charRare1, "Primordial chaos dragon, mother of all monsters. Creation and destruction flow from her wings."),
+  createCharacter("sekhmet", "Sekhmet", "Legendary", "Lion Goddess", "Warrior", 9925, charRare1, "Fierce warrior goddess with the head of a lioness. Her rage shakes the earth itself."),
+  createCharacter("kali", "Kali", "Legendary", "Goddess of Time", "Assassin", 9920, charRare1, "Dark goddess of destruction and rebirth. Time itself bends to her eternal dance."),
+  createCharacter("chang-e", "Chang'e", "Legendary", "Moon Goddess", "Mage", 9915, charRare1, "Immortal goddess dwelling on the moon. Her beauty and magic are timeless."),
+  createCharacter("boudicca-elite", "Boudicca Prime", "Legendary", "War Queen", "Tank", 9910, boudica, "The ultimate evolution of the rebel queen. Unstoppable force of vengeance."),
+  createCharacter("hypatia-prime", "Hypatia Prime", "Legendary", "Master Philosopher", "Mage", 9905, hypatia, "Ascended form of the greatest mathematician. Her wisdom transcends dimensions."),
+
+  // Epic Heroes (16)
+  createCharacter("scylla", "Scylla", "Epic", "Sea Monster", "Archer", 8530, charRare1, "Once a beautiful nymph, now a multi-headed terror. Her aim never falters."),
+  createCharacter("chang-er", "Chang Er", "Epic", "Lunar Archer", "Archer", 8515, charRare1, "Legendary archer who shot down nine suns. Her arrows pierce the heavens."),
+  createCharacter("brynhildr", "Brynhildr", "Epic", "Shield Maiden", "Tank", 8510, charRare1, "Valkyrie princess bound by tragic fate. Love and duty tear at her soul."),
+  createCharacter("macha", "Macha", "Epic", "War Crow", "Assassin", 8505, charRare1, "Celtic goddess who takes the form of a crow. Death follows her shadow."),
+  createCharacter("ereshkigal", "Ereshkigal", "Epic", "Queen of the Dead", "Mage", 8500, charRare1, "Ruler of the underworld, sister to Ishtar. Her loneliness breeds terrible power."),
+  createCharacter("durga", "Durga", "Epic", "Warrior Goddess", "Warrior", 8495, charRare1, "Multi-armed destroyer of evil. Ten weapons, infinite courage."),
+  createCharacter("baba-yaga", "Baba Yaga", "Epic", "Witch of the Woods", "Mage", 8490, charRare1, "Ancient crone dwelling in a walking hut. Her wisdom comes at a price."),
+  createCharacter("skadi", "Skadi", "Epic", "Winter Huntress", "Archer", 8485, charRare1, "Norse goddess of winter and the hunt. Ice and arrows are her domain."),
+  createCharacter("anath", "Anath", "Epic", "Goddess of War", "Warrior", 8480, charRare1, "Canaanite warrior goddess, fierce and bloodthirsty. Victory is her only desire."),
+  createCharacter("sedna", "Sedna", "Epic", "Sea Goddess", "Support", 8475, charRare1, "Inuit goddess of marine animals. Her fingers became seals and whales."),
+  createCharacter("oya", "Oya", "Epic", "Storm Warrior", "Mage", 8470, charRare1, "Yoruba goddess of winds and tempests. Lightning dances at her command."),
+  createCharacter("ix-chel", "Ix Chel", "Epic", "Rainbow Goddess", "Support", 8465, charRare1, "Mayan goddess of medicine and weaving. Healing flows from her rainbow."),
+  createCharacter("sif", "Sif", "Epic", "Golden Harvest", "Support", 8460, charRare1, "Norse goddess with golden hair. Earth's bounty follows her blessing."),
+  createCharacter("sekhmet-ra", "Sekhmet-Ra", "Epic", "Solar Warrior", "Warrior", 8455, charRare1, "Fusion of lion and sun. Her fury burns like desert noon."),
+  createCharacter("nephthys-prime", "Nephthys Prime", "Epic", "Death Guardian", "Support", 8450, nephthys, "Enhanced form of the death goddess. She guides souls between worlds."),
+  createCharacter("bellona", "Bellona", "Epic", "War Goddess", "Warrior", 8445, charRare1, "Roman goddess of war. Her battle cry ignites courage in allies."),
+
+  // Rare Heroes (16)
+  createCharacter("echo", "Echo", "Rare", "Nymph", "Support", 7230, charRare1, "Cursed to repeat others' words. Her voice carries hidden power."),
+  createCharacter("pandora", "Pandora", "Rare", "First Woman", "Mage", 7225, charRare1, "Keeper of the forbidden box. Curiosity and hope intertwine in her essence."),
+  createCharacter("cassandra", "Cassandra", "Rare", "Oracle", "Support", 7220, charRare1, "Blessed with prophecy, cursed to never be believed. Truth is her burden."),
+  createCharacter("ariadne", "Ariadne", "Rare", "Labyrinth Keeper", "Support", 7215, charRare1, "Princess who helped defeat the Minotaur. Her thread guides the lost."),
+  createCharacter("psyche", "Psyche", "Rare", "Soul", "Mage", 7210, charRare1, "Mortal who won a god's love. Her journey transformed her into immortality."),
+  createCharacter("calypso", "Calypso", "Rare", "Island Nymph", "Mage", 7205, charRare1, "Enchantress who held Odysseus captive. Loneliness fuels her magic."),
+  createCharacter("galatea", "Galatea", "Rare", "Living Statue", "Tank", 7200, charRare1, "Once ivory, now flesh. She embodies the power of love's transformation."),
+  createCharacter("andromache", "Andromache", "Rare", "Trojan Princess", "Support", 7195, charRare1, "Devoted wife and mother. Her courage survives even Troy's fall."),
+  createCharacter("penelope", "Penelope", "Rare", "Faithful Queen", "Support", 7190, charRare1, "Master weaver who outwitted suitors for years. Patience is her weapon."),
+  createCharacter("eurydice", "Eurydice", "Rare", "Lost Love", "Support", 7185, charRare1, "Tragic bride of Orpheus. Her love echoes through the underworld."),
+  createCharacter("helen", "Helen of Troy", "Rare", "Face of War", "Support", 7180, charRare1, "Beauty that launched a thousand ships. Her charm can sway armies."),
+  createCharacter("atalanta", "Atalanta", "Rare", "Swift Huntress", "Archer", 7175, charRare1, "Fastest mortal alive, raised by bears. No one can catch her."),
+  createCharacter("electra", "Electra", "Rare", "Avenger", "Assassin", 7170, charRare1, "Driven by vengeance for her father. Justice guides her blade."),
+  createCharacter("antigone", "Antigone", "Rare", "Rebel", "Tank", 7165, charRare1, "Defied a king for family honor. Her conviction cannot be broken."),
+  createCharacter("daphne", "Daphne", "Rare", "Laurel Nymph", "Support", 7160, charRare1, "Transformed into a tree to escape pursuit. Nature's protection surrounds her."),
+  createCharacter("iphigenia", "Iphigenia", "Rare", "Sacrificed Maiden", "Support", 7155, charRare1, "Saved by a goddess at the last moment. Her mercy knows no bounds."),
   
 ];
 
