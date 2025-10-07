@@ -20,6 +20,7 @@ const Arena = () => {
   const [wins, setWins] = useState(0);
   const [losses, setLosses] = useState(0);
   const { toast } = useToast();
+  const { addExpToPlayer, addExpToCard } = require("@/hooks/usePlayerInventory").usePlayerInventory();
 
   useEffect(() => {
     loadPlayerStats();
@@ -153,6 +154,18 @@ const Arena = () => {
     setPvpRating(newRating);
     if (victory) {
       setWins(wins + 1);
+      
+      // Award EXP for victory
+      const expReward = 50 + Math.floor(pvpRating / 100) * 10;
+      addExpToPlayer(expReward);
+      
+      // Distribute EXP to team cards
+      const expPerCard = Math.floor(expReward / playerTeam.length);
+      playerTeam.forEach(card => {
+        if (card.instanceId) {
+          addExpToCard(card.instanceId, expPerCard);
+        }
+      });
     } else {
       setLosses(losses + 1);
     }

@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      card_inventory: {
+        Row: {
+          card_id: string
+          created_at: string | null
+          experience: number | null
+          id: string
+          instance_id: string
+          level: number | null
+          power: number
+          stars: number | null
+          stats: Json | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          card_id: string
+          created_at?: string | null
+          experience?: number | null
+          id?: string
+          instance_id: string
+          level?: number | null
+          power: number
+          stars?: number | null
+          stats?: Json | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string | null
+          experience?: number | null
+          id?: string
+          instance_id?: string
+          level?: number | null
+          power?: number
+          stars?: number | null
+          stats?: Json | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       character_evolutions: {
         Row: {
           character_id: string
@@ -115,6 +157,9 @@ export type Database = {
           created_at: string | null
           highest_stage: number | null
           id: string
+          player_exp: number | null
+          player_exp_to_next_level: number | null
+          player_level: number | null
           pvp_losses: number | null
           pvp_rating: number | null
           pvp_wins: number | null
@@ -128,6 +173,9 @@ export type Database = {
           created_at?: string | null
           highest_stage?: number | null
           id?: string
+          player_exp?: number | null
+          player_exp_to_next_level?: number | null
+          player_level?: number | null
           pvp_losses?: number | null
           pvp_rating?: number | null
           pvp_wins?: number | null
@@ -141,6 +189,9 @@ export type Database = {
           created_at?: string | null
           highest_stage?: number | null
           id?: string
+          player_exp?: number | null
+          player_exp_to_next_level?: number | null
+          player_level?: number | null
           pvp_losses?: number | null
           pvp_rating?: number | null
           pvp_wins?: number | null

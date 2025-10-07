@@ -73,7 +73,7 @@ interface BattleState {
 }
 
 const Battle = () => {
-  const { inventory, addMaterials, addGems, addExpToCard } = usePlayerInventory();
+  const { inventory, addMaterials, addGems, addExpToCard, addExpToPlayer } = usePlayerInventory();
   const [stages, setStages] = useState<Stage[]>(initialStages);
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
   const [offlineRewards, setOfflineRewards] = useState<any>(null);
@@ -262,6 +262,9 @@ const Battle = () => {
         const stageRewards = stage.rewards;
         addGems(stageRewards.gems);
         
+        // Add EXP to player
+        addExpToPlayer(stageRewards.exp);
+        
         // Distribute EXP equally to all team members using instanceId
         const expPerCard = Math.floor(stageRewards.exp / playerTeam.length);
         playerTeam.forEach(card => {
@@ -445,7 +448,22 @@ const Battle = () => {
           <p className="text-muted-foreground mb-4">
             Conquer stages, defeat bosses, and climb the tower
           </p>
-          <div className="flex items-center justify-center gap-4">
+          <div className="flex items-center justify-center gap-6">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-primary" />
+              <span className="font-bold">
+                Level {inventory.playerLevel}
+              </span>
+            </div>
+            <div className="flex-1 max-w-xs">
+              <div className="text-xs text-muted-foreground mb-1">
+                EXP: {inventory.playerExp} / {inventory.playerExpToNextLevel}
+              </div>
+              <Progress 
+                value={(inventory.playerExp / inventory.playerExpToNextLevel) * 100} 
+                className="h-2"
+              />
+            </div>
             <div className="flex items-center gap-2">
               <Gem className="w-5 h-5 text-accent" />
               <span className="font-bold text-accent">{inventory.gems} Gems</span>

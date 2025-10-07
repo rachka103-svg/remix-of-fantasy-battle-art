@@ -1,11 +1,16 @@
 import { useState, useEffect } from "react";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export interface PlayerInventory {
   ownedCards: Character[]; // All card instances including duplicates
   materials: { [key: string]: number };
   gems: number;
+  playerLevel: number;
+  playerExp: number;
+  playerExpToNextLevel: number;
 }
 
 // Generate unique instance ID
@@ -29,6 +34,9 @@ const getDefaultInventory = (): PlayerInventory => {
       "Skill Books": 5,
     },
     gems: 500,
+    playerLevel: 1,
+    playerExp: 0,
+    playerExpToNextLevel: 100,
   };
 };
 
@@ -42,6 +50,9 @@ export const usePlayerInventory = () => {
           ownedCards: parsed.ownedCards || [],
           materials: parsed.materials || {},
           gems: parsed.gems || 0,
+          playerLevel: parsed.playerLevel || 1,
+          playerExp: parsed.playerExp || 0,
+          playerExpToNextLevel: parsed.playerExpToNextLevel || 100,
         };
       } catch (e) {
         console.error("Failed to parse inventory", e);
@@ -51,10 +62,116 @@ export const usePlayerInventory = () => {
     return getDefaultInventory();
   });
 
-  // Save to localStorage whenever inventory changes
+  // Save to localStorage and sync with database whenever inventory changes
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory));
+    
+    // Also sync to database if authenticated
+    const syncToDb = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await saveToDatabase(user.id);
+      }
+    };
+    
+    syncToDb();
   }, [inventory]);
+
+  // Load from database on mount if authenticated
+  useEffect(() => {
+    const loadFromDb = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await syncWithDatabase(user.id);
+      }
+    };
+    
+    loadFromDb();
+  }, []);
+
+  const syncWithDatabase = async (userId: string) => {
+    try {
+      // Load player stats
+      const { data: stats } = await supabase
+        .from("player_stats")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (stats) {
+        setInventory(prev => ({
+          ...prev,
+          playerLevel: stats.player_level || 1,
+          playerExp: stats.player_exp || 0,
+          playerExpToNextLevel: stats.player_exp_to_next_level || 100,
+          gems: stats.total_gems || prev.gems,
+        }));
+      }
+
+      // Load card inventory
+      const { data: cards } = await supabase
+        .from("card_inventory")
+        .select("*")
+        .eq("user_id", userId);
+
+      if (cards && cards.length > 0) {
+        setInventory(prev => {
+          const cardMap = new Map(prev.ownedCards.map(c => [c.instanceId, c]));
+          
+          cards.forEach(dbCard => {
+            const card = cardMap.get(dbCard.instance_id);
+            if (card) {
+              // Update with database values
+              card.level = dbCard.level;
+              card.experience = dbCard.experience;
+              card.stars = dbCard.stars;
+              card.power = dbCard.power;
+              card.stats = dbCard.stats as any;
+            }
+          });
+          
+          return { ...prev, ownedCards: Array.from(cardMap.values()) };
+        });
+      }
+    } catch (error) {
+      console.error("Error syncing with database:", error);
+    }
+  };
+
+  const saveToDatabase = async (userId: string) => {
+    try {
+      // Save player stats
+      await supabase
+        .from("player_stats")
+        .upsert({
+          user_id: userId,
+          player_level: inventory.playerLevel,
+          player_exp: inventory.playerExp,
+          player_exp_to_next_level: inventory.playerExpToNextLevel,
+          total_gems: inventory.gems,
+        });
+
+      // Save each card
+      for (const card of inventory.ownedCards) {
+        if (card.instanceId) {
+          await supabase
+            .from("card_inventory")
+            .upsert({
+              user_id: userId,
+              card_id: card.id,
+              instance_id: card.instanceId,
+              level: card.level,
+              experience: card.experience,
+              stars: card.stars,
+              power: card.power,
+              stats: card.stats,
+            });
+        }
+      }
+    } catch (error) {
+      console.error("Error saving to database:", error);
+    }
+  };
 
   const addCard = (character: Character) => {
     setInventory(prev => {
@@ -89,7 +206,7 @@ export const usePlayerInventory = () => {
         card.level = (card.level || 1) + 1;
         card.experience = newExp - expNeeded;
         
-        // Increase stats on level up
+        // Increase stats on level up (permanently)
         const statIncrease = Math.floor(card.power * 0.1); // 10% stat increase per level
         card.power = card.power + statIncrease;
         if (card.stats) {
@@ -98,12 +215,38 @@ export const usePlayerInventory = () => {
           card.stats.defense = Math.floor(card.stats.defense * 1.1);
           card.stats.speed = Math.floor(card.stats.speed * 1.05);
         }
+        
+        toast.success(`${card.name} leveled up to ${card.level}!`);
       } else {
         card.experience = newExp;
       }
       
       updatedCards[cardIndex] = card;
       return { ...prev, ownedCards: updatedCards };
+    });
+  };
+
+  const addExpToPlayer = (exp: number) => {
+    setInventory(prev => {
+      let newExp = prev.playerExp + exp;
+      let newLevel = prev.playerLevel;
+      let expToNext = prev.playerExpToNextLevel;
+
+      // Check for level ups
+      while (newExp >= expToNext && newLevel < 999) {
+        newExp -= expToNext;
+        newLevel++;
+        expToNext = Math.floor(100 * Math.pow(1.15, newLevel - 1)); // Exponential scaling
+
+        toast.success(`🎉 Player Level Up! Now Level ${newLevel}!`);
+      }
+
+      return {
+        ...prev,
+        playerLevel: newLevel,
+        playerExp: newExp,
+        playerExpToNextLevel: expToNext,
+      };
     });
   };
 
@@ -126,7 +269,7 @@ export const usePlayerInventory = () => {
       const starsToAdd = fodderInstanceIds.length;
       card.stars = Math.min(10, (card.stars || 1) + starsToAdd);
       
-      // Increase power based on stars
+      // Increase power based on stars (permanently)
       const powerIncrease = Math.floor(card.power * 0.2 * starsToAdd); // 20% per star
       card.power = card.power + powerIncrease;
       
@@ -191,6 +334,7 @@ export const usePlayerInventory = () => {
     addGems,
     removeGems,
     addExpToCard,
+    addExpToPlayer,
     hasCard,
     getDuplicates,
   };

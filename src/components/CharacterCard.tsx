@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 export type Rarity = "Common" | "Rare" | "Epic" | "Legendary";
@@ -116,9 +117,19 @@ const CharacterCard = ({ character, onClick, selected }: CharacterCardProps) => 
               {character.role}
             </span>
             {character.level && (
-              <span className="px-2 py-0.5 rounded-full bg-accent/20 backdrop-blur-sm border border-accent/30 text-accent font-bold">
-                Lv.{character.level}
-              </span>
+              <div className="flex flex-col items-end gap-1">
+                <span className="px-2 py-0.5 rounded-full bg-accent/20 backdrop-blur-sm border border-accent/30 text-accent font-bold">
+                  Lv.{character.level}/{character.maxLevel}
+                </span>
+                {character.experience !== undefined && (
+                  <div className="w-20">
+                    <Progress 
+                      value={(character.experience / ((character.level || 1) * 100)) * 100} 
+                      className="h-1"
+                    />
+                  </div>
+                )}
+              </div>
             )}
           </div>
           <div className="flex justify-between items-center">
