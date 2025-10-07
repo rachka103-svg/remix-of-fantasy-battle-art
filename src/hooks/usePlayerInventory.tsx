@@ -89,24 +89,6 @@ export const usePlayerInventory = () => {
     loadFromDb();
   }, []);
 
-  // Auto-deduplicate cards on load
-  useEffect(() => {
-    const deduplicate = async () => {
-      const { findDuplicates, fixDuplicateCharacters } = await import("@/utils/deduplicateCharacters");
-      const { duplicateImages, duplicateNames } = findDuplicates(inventory.ownedCards);
-      
-      if (duplicateImages.length > 0 || duplicateNames.length > 0) {
-        console.log(`Auto-deduplicating ${duplicateImages.length + duplicateNames.length} cards...`);
-        const fixed = await fixDuplicateCharacters(inventory.ownedCards);
-        setInventory(prev => ({ ...prev, ownedCards: fixed }));
-      }
-    };
-    
-    if (inventory.ownedCards.length > 0) {
-      deduplicate();
-    }
-  }, []);
-
   const syncWithDatabase = async (userId: string) => {
     try {
       // Load player stats
