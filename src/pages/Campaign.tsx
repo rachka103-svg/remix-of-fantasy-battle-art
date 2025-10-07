@@ -136,23 +136,11 @@ const Campaign = () => {
 
   const proceedToCombat = async () => {
     if (!selectedStage) return;
-    setBattlePhase("combat");
     const data = getStageData(selectedStage);
     if (!data) return;
     
     const mult = difficulty === "hard" ? 1.5 : difficulty === "nightmare" ? 2.5 : 1.0;
     const result = performTurnBasedBattle(playerTeam, currentEnemyTeam);
-    
-    for (const log of result.logs) {
-      await new Promise(r => setTimeout(r, 500));
-      setCombatLog(prev => [...prev, { 
-        actor: log.attacker, 
-        action: log.action, 
-        damage: log.damage, 
-        isCritical: log.action.includes("CRITICAL") 
-      }]);
-    }
-    await new Promise(r => setTimeout(r, 1000));
     
     if (result.victory) {
       const rewards = { 
@@ -272,20 +260,6 @@ const Campaign = () => {
             enemyTeam={currentEnemyTeam}
             onAnimationComplete={proceedToCombat}
           />
-        )}
-
-        {battlePhase === "combat" && selectedStage && (
-          <Card className="mb-6 p-6">
-            <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold mb-2">
-                {getStageData(selectedStage)?.name}
-              </h2>
-            </div>
-            <CombatLog actions={combatLog} isPlaying={isBattling} />
-            <p className="text-center mt-4 text-muted-foreground animate-pulse">
-              Battle in progress...
-            </p>
-          </Card>
         )}
 
         {!isBattling && (
