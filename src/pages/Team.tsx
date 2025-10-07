@@ -1,19 +1,26 @@
 import { useState, useEffect } from "react";
 import Navigation from "@/components/Navigation";
 import CharacterCard from "@/components/CharacterCard";
-import BattleFormation from "@/components/BattleFormation";
+import CharacterDetail from "@/components/CharacterDetail";
+import { FullscreenCardView } from "@/components/FullscreenCardView";
+import { EvolutionModal } from "@/components/EvolutionModal";
+import { EnhancementModal } from "@/components/EnhancementModal";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Users, Swords, Save, Zap } from "lucide-react";
+import { Users, Swords, Save, Zap, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 
 const Team = () => {
-  const { inventory } = usePlayerInventory();
+  const { inventory, evolveCard, enhanceCard, getDuplicates, hasCard, removeCard, addMaterials } = usePlayerInventory();
   const [selectedTeam, setSelectedTeam] = useState<Character[]>([]);
+  const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(null);
+  const [fullscreenCharacter, setFullscreenCharacter] = useState<Character | null>(null);
+  const [evolutionCharacter, setEvolutionCharacter] = useState<Character | null>(null);
+  const [enhancementCharacter, setEnhancementCharacter] = useState<Character | null>(null);
 
   // Combine historical characters with AI-generated cards
   const allCharacters = [...historicalCharacters, ...inventory.ownedCards.filter(c => 
@@ -85,6 +92,49 @@ const Team = () => {
   const totalPower = formationBonus 
     ? Math.floor(basePower * (1 + formationBonus.bonus / 100))
     : basePower;
+
+  const handleEvolve = (instanceId: string, fodderInstanceIds: string[]) => {
+    evolveCard(instanceId, fodderInstanceIds);
+    setEvolutionCharacter(null);
+    toast.success("Evolution complete! All stats permanently increased!");
+  };
+
+  const handleEnhance = (instanceId: string) => {
+    enhanceCard(instanceId);
+    setEnhancementCharacter(null);
+    toast.success("Enhancement complete! All stats permanently increased!");
+  };
+
+  const handleLevelUp = () => {
+    toast.success("Level up feature coming soon!");
+  };
+
+  const handleEquip = (slot: "weapon" | "armor" | "accessory") => {
+    toast.info(`Equipment management for ${slot} coming soon!`);
+  };
+
+  const handleSellCard = (character: Character) => {
+    if (!hasCard(character.id)) {
+      toast.error("You don't own this card!");
+      return;
+    }
+
+    const rarityValues = {
+      Common: { gold: 100, stones: 2 },
+      Rare: { gold: 500, stones: 5 },
+      Epic: { gold: 2000, stones: 15 },
+      Legendary: { gold: 10000, stones: 50 },
+    };
+
+    const value = rarityValues[character.rarity];
+    removeCard(character.id, character.instanceId);
+    addMaterials({
+      "Gold Coins": value.gold,
+      "Enhancement Stones": value.stones,
+    });
+    toast.success(`Sold ${character.name} for ${value.gold} Gold and ${value.stones} Enhancement Stones!`);
+    setSelectedCharacter(null);
+  };
 
   return (
     <div className="min-h-screen pt-16">
@@ -170,16 +220,79 @@ const Team = () => {
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             {allCharacters.map((character) => (
-              <CharacterCard
-                key={character.instanceId || character.id}
-                character={character}
-                onClick={() => toggleCharacter(character)}
-                selected={selectedTeam.some(c => c.id === character.id)}
-              />
+              <div key={character.instanceId || character.id} className="relative group">
+                <CharacterCard
+                  character={character}
+                  onClick={() => toggleCharacter(character)}
+                  selected={selectedTeam.some(c => c.id === character.id)}
+                />
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFullscreenCharacter(character);
+                  }}
+                >
+                  <Eye className="w-4 h-4" />
+                </Button>
+              </div>
             ))}
           </div>
         </div>
       </div>
+
+      {selectedCharacter && hasCard(selectedCharacter.id) && (
+        <CharacterDetail
+          character={selectedCharacter}
+          onLevelUp={handleLevelUp}
+          onEquip={handleEquip}
+          onClose={() => setSelectedCharacter(null)}
+          onSell={() => handleSellCard(selectedCharacter)}
+        />
+      )}
+
+      <FullscreenCardView
+        character={fullscreenCharacter}
+        isOpen={!!fullscreenCharacter}
+        onClose={() => setFullscreenCharacter(null)}
+        onEnhance={() => {
+          if (fullscreenCharacter) {
+            setEnhancementCharacter(fullscreenCharacter);
+            setFullscreenCharacter(null);
+          }
+        }}
+        onEvolve={() => {
+          if (fullscreenCharacter) {
+            setEvolutionCharacter(fullscreenCharacter);
+            setFullscreenCharacter(null);
+          }
+        }}
+        onEditWithAI={() => {
+          toast.info("AI editing available in Gallery page");
+        }}
+      />
+
+      {evolutionCharacter && (
+        <EvolutionModal
+          character={evolutionCharacter}
+          isOpen={true}
+          onClose={() => setEvolutionCharacter(null)}
+          onEvolve={handleEvolve}
+          duplicates={getDuplicates(evolutionCharacter.id)}
+        />
+      )}
+
+      {enhancementCharacter && hasCard(enhancementCharacter.id) && (
+        <EnhancementModal
+          character={enhancementCharacter}
+          isOpen={true}
+          onClose={() => setEnhancementCharacter(null)}
+          onEnhance={handleEnhance}
+          materials={inventory.materials}
+        />
+      )}
     </div>
   );
 };
