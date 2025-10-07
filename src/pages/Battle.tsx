@@ -15,7 +15,8 @@ import { Swords, Shield, Zap, Heart, Trophy, Star, Skull, TowerControl, Gem, Box
 import BattleFormation from "@/components/BattleFormation";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
-import { convertToBattleCharacter, generateEnemyTeam, generateBoss } from "@/utils/battleEngine";
+import { convertToBattleCharacter, generateEnemyTeam as generateEnemyBattleTeam, generateBoss } from "@/utils/battleEngine";
+import { generateEnemyTeam, generateBossEnemy } from "@/utils/enemyGenerator";
 import { performPowerBasedBattle } from "@/utils/powerBasedBattle";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import { toast } from "sonner";
@@ -49,31 +50,19 @@ interface Stage {
   isTower?: boolean;
 }
 
-const generateStageEnemies = (stageId: number, enemyCount: number): Character[] => {
-  // Generate random enemies from historical characters
-  const availableEnemies = [...historicalCharacters];
-  const enemies: Character[] = [];
-  
-  for (let i = 0; i < enemyCount; i++) {
-    const randomIndex = Math.floor(Math.random() * availableEnemies.length);
-    enemies.push(availableEnemies[randomIndex]);
-    availableEnemies.splice(randomIndex, 1);
-  }
-  
-  return enemies;
-};
+// Removed - now using dynamic enemy generator
 
 const initialStages: Stage[] = [
-  { id: 1, name: "Mystic Forest", difficulty: "Easy", enemies: 3, recommendedPower: 5000, rewards: { gems: 50, exp: 100 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(1, 3) },
-  { id: 2, name: "Ancient Ruins", difficulty: "Easy", enemies: 3, recommendedPower: 7000, rewards: { gems: 60, exp: 120 }, background: battleBg2, cleared: false, enemyTeam: generateStageEnemies(2, 3) },
-  { id: 3, name: "Crystal Caverns", difficulty: "Normal", enemies: 4, recommendedPower: 10000, rewards: { gems: 80, exp: 150 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(3, 4) },
-  { id: 4, name: "Shadow Temple", difficulty: "Normal", enemies: 4, recommendedPower: 12000, rewards: { gems: 100, exp: 180 }, background: battleBg2, cleared: false, enemyTeam: generateStageEnemies(4, 4) },
-  { id: 5, name: "Volcanic Peak", difficulty: "Hard", enemies: 5, recommendedPower: 15000, rewards: { gems: 150, exp: 250 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(5, 5) },
-  { id: 6, name: "Frozen Citadel", difficulty: "Hard", enemies: 5, recommendedPower: 18000, rewards: { gems: 180, exp: 300 }, background: battleBg2, cleared: false, enemyTeam: generateStageEnemies(6, 5) },
-  { id: 7, name: "Sky Palace", difficulty: "Expert", enemies: 5, recommendedPower: 22000, rewards: { gems: 250, exp: 400 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(7, 5) },
-  { id: 8, name: "Abyssal Depths", difficulty: "Expert", enemies: 6, recommendedPower: 26000, rewards: { gems: 300, exp: 500 }, background: battleBg2, cleared: false, enemyTeam: generateStageEnemies(8, 6) },
-  { id: 9, name: "Celestial Arena", difficulty: "Nightmare", enemies: 6, recommendedPower: 32000, rewards: { gems: 400, exp: 700 }, background: battleBg1, cleared: false, enemyTeam: generateStageEnemies(9, 6) },
-  { id: 10, name: "Void Dimension", difficulty: "Nightmare", enemies: 7, recommendedPower: 40000, rewards: { gems: 500, exp: 1000 }, background: battleBg2, cleared: false, storyText: "The first great trial approaches. Ancient powers stir in the void, preparing to test the strength of heroes...", enemyTeam: generateStageEnemies(10, 7) },
+  { id: 1, name: "Mystic Forest", difficulty: "Easy", enemies: 3, recommendedPower: 5000, rewards: { gems: 50, exp: 100 }, background: battleBg1, cleared: false, enemyTeam: generateEnemyTeam(1, 3, "campaign") },
+  { id: 2, name: "Ancient Ruins", difficulty: "Easy", enemies: 3, recommendedPower: 7000, rewards: { gems: 60, exp: 120 }, background: battleBg2, cleared: false, enemyTeam: generateEnemyTeam(2, 3, "campaign") },
+  { id: 3, name: "Crystal Caverns", difficulty: "Normal", enemies: 4, recommendedPower: 10000, rewards: { gems: 80, exp: 150 }, background: battleBg1, cleared: false, enemyTeam: generateEnemyTeam(3, 4, "campaign") },
+  { id: 4, name: "Shadow Temple", difficulty: "Normal", enemies: 4, recommendedPower: 12000, rewards: { gems: 100, exp: 180 }, background: battleBg2, cleared: false, enemyTeam: generateEnemyTeam(4, 4, "campaign") },
+  { id: 5, name: "Volcanic Peak", difficulty: "Hard", enemies: 5, recommendedPower: 15000, rewards: { gems: 150, exp: 250 }, background: battleBg1, cleared: false, enemyTeam: generateEnemyTeam(5, 5, "campaign") },
+  { id: 6, name: "Frozen Citadel", difficulty: "Hard", enemies: 5, recommendedPower: 18000, rewards: { gems: 180, exp: 300 }, background: battleBg2, cleared: false, enemyTeam: generateEnemyTeam(6, 5, "campaign") },
+  { id: 7, name: "Sky Palace", difficulty: "Expert", enemies: 5, recommendedPower: 22000, rewards: { gems: 250, exp: 400 }, background: battleBg1, cleared: false, enemyTeam: generateEnemyTeam(7, 5, "campaign") },
+  { id: 8, name: "Abyssal Depths", difficulty: "Expert", enemies: 6, recommendedPower: 26000, rewards: { gems: 300, exp: 500 }, background: battleBg2, cleared: false, enemyTeam: generateEnemyTeam(8, 6, "campaign") },
+  { id: 9, name: "Celestial Arena", difficulty: "Nightmare", enemies: 6, recommendedPower: 32000, rewards: { gems: 400, exp: 700 }, background: battleBg1, cleared: false, enemyTeam: generateEnemyTeam(9, 6, "campaign") },
+  { id: 10, name: "Chapter 1 Boss", difficulty: "Nightmare", enemies: 1, recommendedPower: 40000, rewards: { gems: 500, exp: 1000 }, background: battleBg2, cleared: false, storyText: "The first great trial approaches. Ancient powers stir in the void, preparing to test the strength of heroes...", enemyTeam: [generateBossEnemy(10, "campaign")], isBoss: true },
 ];
 
 const difficultyColors = {
@@ -140,16 +129,16 @@ const Battle = () => {
         }
       }
       
-      // Initialize stages with enemies
+      // Initialize stages with dynamically generated enemies
       const stagesWithEnemies = initialStages.map(stage => {
-        // Ensure each stage has enemies, regenerate if missing
-        if (!stage.enemyTeam || stage.enemyTeam.length === 0) {
-          return {
-            ...stage,
-            enemyTeam: generateStageEnemies(stage.id, stage.enemies)
-          };
-        }
-        return stage;
+        // Regenerate enemies each time to ensure variety
+        const isBoss = stage.isBoss || stage.id % 10 === 0;
+        return {
+          ...stage,
+          enemyTeam: isBoss 
+            ? [generateBossEnemy(stage.id, "campaign")]
+            : generateEnemyTeam(stage.id, stage.enemies, "campaign")
+        };
       });
       setStages(stagesWithEnemies);
     };
@@ -250,23 +239,11 @@ const Battle = () => {
         "Nightmare": "Nightmare",
       };
 
-      // Generate enemy team for the new stage
-      let enemyCount: number;
-      let availableEnemies: Character[];
-      
-      if (isBossStage) {
-        enemyCount = 1;
-        // Select legendary characters for boss
-        const legendaryChars = historicalCharacters.filter(c => c.rarity === "Legendary");
-        availableEnemies = legendaryChars.length > 0 
-          ? [legendaryChars[Math.floor(Math.random() * legendaryChars.length)]]
-          : [historicalCharacters[Math.floor(Math.random() * historicalCharacters.length)]];
-      } else {
-        enemyCount = data.enemies || 3;
-        availableEnemies = [...historicalCharacters]
-          .sort(() => Math.random() - 0.5)
-          .slice(0, enemyCount);
-      }
+      // Generate dynamic enemy team for the new stage
+      const enemyCount = isBossStage ? 1 : (data.enemies || 3);
+      const enemyTeam = isBossStage 
+        ? [generateBossEnemy(newStageId, "campaign")]
+        : generateEnemyTeam(newStageId, enemyCount, "campaign");
 
       const newStage: Stage = {
         id: newStageId,
@@ -282,7 +259,7 @@ const Battle = () => {
         cleared: false,
         chapterTitle: data.chapterTitle,
         storyText: data.storyText,
-        enemyTeam: availableEnemies,
+        enemyTeam: enemyTeam,
         isBoss: isBossStage,
       };
 
@@ -338,7 +315,9 @@ const Battle = () => {
     }
 
     const playerBattleTeam = playerTeam.map((char) => convertToBattleCharacter(char));
-    const enemyBattleTeam = generateEnemyTeam(stage.id, stage.enemies, 1.0);
+    const enemyBattleTeam = stage.enemyTeam 
+      ? stage.enemyTeam.map(e => convertToBattleCharacter(e))
+      : generateEnemyBattleTeam(stage.id, stage.enemies, 1.0);
     const result = performPowerBasedBattle(playerBattleTeam, enemyBattleTeam);
 
     if (result.victory) {
@@ -417,7 +396,9 @@ const Battle = () => {
       const playerBattleTeam = playerTeam.map((char) =>
         convertToBattleCharacter(char)
       );
-      const enemyBattleTeam = generateEnemyTeam(stage.id, stage.enemies, 1.0);
+      const enemyBattleTeam = stage.enemyTeam 
+        ? stage.enemyTeam.map(e => convertToBattleCharacter(e))
+        : generateEnemyBattleTeam(stage.id, stage.enemies, 1.0);
 
       const result = performPowerBasedBattle(playerBattleTeam, enemyBattleTeam);
 
@@ -595,6 +576,7 @@ const Battle = () => {
       background: battleBg1,
       cleared: floor.cleared,
       isTower: true,
+      enemyTeam: generateEnemyTeam(floor.floor, floor.enemies, "tower"),
     });
   };
 
@@ -606,24 +588,9 @@ const Battle = () => {
     
     // Generate enemy for tower battle
     const floorNumber = selectedStage.id - 1000;
-    const enemyTeam = generateStageEnemies(floorNumber, 1);
-    const enemy = enemyTeam[0];
+    const enemy = generateBossEnemy(floorNumber, "tower");
     
-    // Scale enemy stats based on floor
-    const scaledEnemy: Character = {
-      ...enemy,
-      level: floorNumber,
-      power: 3000 + (floorNumber * 500),
-      stats: {
-        hp: 500 + (floorNumber * 100),
-        attack: 80 + (floorNumber * 15),
-        defense: 60 + (floorNumber * 10),
-        speed: 50 + (floorNumber * 5),
-        critRate: 10 + Math.min(floorNumber, 30),
-      }
-    };
-    
-    setTowerEnemy(scaledEnemy);
+    setTowerEnemy(enemy);
     setShowTurnBasedBattle(true);
   };
 

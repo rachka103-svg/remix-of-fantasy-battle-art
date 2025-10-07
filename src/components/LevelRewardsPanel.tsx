@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,7 @@ export const LevelRewardsPanel = () => {
   const nextMilestone = Math.ceil(inventory.playerLevel / 5) * 5;
   const nextReward = getLevelRewards(nextMilestone);
 
-  const handleClaimRewards = () => {
+  const handleClaimRewards = useCallback(() => {
     if (unclaimedRewards.length === 0) return;
 
     let totalGems = 0;
@@ -41,7 +41,14 @@ export const LevelRewardsPanel = () => {
     toast.success(
       `🎁 Claimed ${unclaimedRewards.length} level milestone(s)! +${totalGems} gems!`
     );
-  };
+  }, [unclaimedRewards, addGems, addMaterials, inventory.playerLevel]);
+
+  useEffect(() => {
+    // Auto-claim when player levels up past milestone
+    if (unclaimedRewards.length > 0 && inventory.playerLevel > lastClaimedLevel) {
+      // Show notification but don't auto-claim
+    }
+  }, [inventory.playerLevel, lastClaimedLevel, unclaimedRewards.length]);
 
   return (
     <Card className="p-6 gradient-card">
