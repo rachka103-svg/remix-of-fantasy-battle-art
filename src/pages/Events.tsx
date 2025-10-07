@@ -61,12 +61,22 @@ const Events = () => {
 
     // Generate new events using AI
     try {
-      const { data } = await supabase.functions.invoke("generate-events");
+      const { data, error } = await supabase.functions.invoke("generate-events");
+      
+      if (error) {
+        console.error("Error invoking function:", error);
+        return;
+      }
+
       if (data?.events) {
         for (const event of data.events) {
           await supabase.from("game_events").insert(event);
         }
         loadEvents();
+        toast({
+          title: "Success",
+          description: "New events generated!",
+        });
       }
     } catch (error) {
       console.error("Error generating events:", error);

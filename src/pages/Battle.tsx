@@ -21,7 +21,7 @@ import battleBg1 from "@/assets/battle-bg-1.jpg";
 import battleBg2 from "@/assets/battle-bg-2.jpg";
 import { calculateOfflineRewards, clearOfflineData, saveOfflineTime } from "@/utils/offlineRewards";
 import { worldBosses } from "@/data/bosses";
-import { Boss, TowerFloor, BattleCharacter } from "@/types/battle";
+import { Boss, TowerFloor } from "@/types/battle";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Stage {
@@ -647,15 +647,12 @@ const Battle = () => {
             </Tabs>
           </div>
           
-          <div>
           <div className="grid grid-cols-1 gap-6">
             <IdleBattlePanel 
               currentStage={currentStageProgress}
               onRewardsEarned={handleIdleRewards}
             />
             <MilestonesPanel />
-          </div>
-          </div>
           </div>
         </div>
       </div>
