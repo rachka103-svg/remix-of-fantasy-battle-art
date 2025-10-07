@@ -15,6 +15,8 @@ import { generateEnemyTeam, generateBossEnemy } from "@/utils/enemyGenerator";
 import { performTurnBasedBattle } from "@/utils/battleEngine";
 import { CampaignDialogue } from "@/components/CampaignDialogue";
 import { CombatLog } from "@/components/CombatLog";
+import { BattleScreen } from "@/components/BattleScreen";
+import { VictoryScreen } from "@/components/VictoryScreen";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Trophy, Star, ChevronRight, Lock, CheckCircle2, Skull, Users } from "lucide-react";
@@ -55,7 +57,9 @@ const Campaign = () => {
   const [isBossCutscene, setIsBossCutscene] = useState(false);
   const [isBattling, setIsBattling] = useState(false);
   const [combatLog, setCombatLog] = useState<CombatAction[]>([]);
-  const [battlePhase, setBattlePhase] = useState<"pre-dialogue" | "combat" | "post-dialogue" | "complete">("complete");
+  const [battlePhase, setBattlePhase] = useState<"pre-dialogue" | "intro" | "combat" | "victory" | "post-dialogue" | "complete">("complete");
+  const [currentEnemyTeam, setCurrentEnemyTeam] = useState<Character[]>([]);
+  const [battleRewards, setBattleRewards] = useState<{ gems: number; exp: number; materials?: Record<string, number> } | null>(null);
 
   useAppLifecycle({
     onBackground: async () => {
@@ -117,7 +121,6 @@ const Campaign = () => {
   const startBattle = async (id: number) => {
     setIsBattling(true);
     setCombatLog([]);
-    setBattlePhase("combat");
     const data = getStageData(id);
     if (!data) return;
     
@@ -127,7 +130,18 @@ const Campaign = () => {
       : generateEnemyTeam(id, data.enemyCount, "campaign");
     
     const enemies = baseEnemies.map(e => applyDifficultyToEnemy(e, mult));
-    const result = performTurnBasedBattle(playerTeam, enemies);
+    setCurrentEnemyTeam(enemies);
+    setBattlePhase("intro");
+  };
+
+  const proceedToCombat = async () => {
+    if (!selectedStage) return;
+    setBattlePhase("combat");
+    const data = getStageData(selectedStage);
+    if (!data) return;
+    
+    const mult = difficulty === "hard" ? 1.5 : difficulty === "nightmare" ? 2.5 : 1.0;
+    const result = performTurnBasedBattle(playerTeam, currentEnemyTeam);
     
     for (const log of result.logs) {
       await new Promise(r => setTimeout(r, 500));
@@ -142,55 +156,44 @@ const Campaign = () => {
     
     if (result.victory) {
       const rewards = { 
-        gems: Math.floor((50 + id * 10) * mult), 
-        exp: Math.floor((100 + id * 20) * mult) 
+        gems: Math.floor((50 + selectedStage * 10) * mult), 
+        exp: Math.floor((100 + selectedStage * 20) * mult),
+        materials: { 
+          "Gold Coins": Math.floor((100 + selectedStage * 5) * mult), 
+          "Enhancement Stones": Math.floor((2 + selectedStage / 10) * mult) 
+        }
       };
       addGems(rewards.gems);
       addExpToPlayer(rewards.exp);
-      addMaterials({ 
-        "Gold Coins": Math.floor((100 + id * 5) * mult), 
-        "Enhancement Stones": Math.floor((2 + id / 10) * mult) 
-      });
+      addMaterials(rewards.materials);
       playerTeam.forEach(c => {
         if (c.instanceId) {
           addExpToCard(c.instanceId, Math.floor(rewards.exp / playerTeam.length));
         }
       });
       
-      if (id >= highestStage) {
-        setHighestStage(id + 1);
+      if (selectedStage >= highestStage) {
+        setHighestStage(selectedStage + 1);
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
           await supabase.from("player_stats").upsert({ 
             user_id: user.id, 
-            highest_stage: id + 1 
+            highest_stage: selectedStage + 1 
           }, { onConflict: 'user_id' });
         }
-        if (id === 50 && difficulty === "normal") { 
+        if (selectedStage === 50 && difficulty === "normal") { 
           setUnlockedDifficulties(p => [...p, "hard"]); 
           toast.success("🎉 HARD MODE UNLOCKED!"); 
         }
-        if (id === 50 && difficulty === "hard") { 
+        if (selectedStage === 50 && difficulty === "hard") { 
           setUnlockedDifficulties(p => [...p, "nightmare"]); 
           toast.success("🎉 NIGHTMARE MODE UNLOCKED!"); 
         }
       }
+      
       setIsBattling(false);
-      if (data.postDialogue?.length) {
-        setCurrentDialogue(data.postDialogue);
-        setIsBossCutscene(data.isBoss);
-        setShowDialogue(true);
-        setBattlePhase("post-dialogue");
-      } else {
-        toast.success(
-          data.isBoss 
-            ? `🏆 BOSS DEFEATED! +${rewards.gems} gems` 
-            : `⭐ Victory! +${rewards.gems} gems`, 
-          { duration: 5000 }
-        );
-        setBattlePhase("complete");
-        setSelectedStage(null);
-      }
+      setBattleRewards(rewards);
+      setBattlePhase("victory");
     } else {
       setIsBattling(false);
       toast.error("💀 Defeat! Strengthen your team.");
@@ -263,7 +266,15 @@ const Campaign = () => {
           </div>
         </Card>
 
-        {isBattling && selectedStage && (
+        {battlePhase === "intro" && selectedStage && (
+          <BattleScreen
+            playerTeam={playerTeam}
+            enemyTeam={currentEnemyTeam}
+            onAnimationComplete={proceedToCombat}
+          />
+        )}
+
+        {battlePhase === "combat" && selectedStage && (
           <Card className="mb-6 p-6">
             <div className="text-center mb-6">
               <h2 className="text-2xl font-bold mb-2">
@@ -344,6 +355,26 @@ const Campaign = () => {
         )}
       </div>
       
+      {battlePhase === "victory" && battleRewards && selectedStage && (
+        <VictoryScreen
+          rewards={battleRewards}
+          isBoss={getStageData(selectedStage)?.isBoss}
+          onContinue={() => {
+            const data = getStageData(selectedStage);
+            if (data?.postDialogue?.length) {
+              setCurrentDialogue(data.postDialogue);
+              setIsBossCutscene(data.isBoss);
+              setShowDialogue(true);
+              setBattlePhase("post-dialogue");
+            } else {
+              setBattlePhase("complete");
+              setSelectedStage(null);
+              setBattleRewards(null);
+            }
+          }}
+        />
+      )}
+
       <CampaignDialogue 
         isOpen={showDialogue} 
         dialogue={currentDialogue} 
@@ -354,6 +385,7 @@ const Campaign = () => {
           } else if (battlePhase === "post-dialogue") {
             setBattlePhase("complete");
             setSelectedStage(null);
+            setBattleRewards(null);
           }
         }} 
         isBossCutscene={isBossCutscene} 
