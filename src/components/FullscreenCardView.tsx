@@ -25,9 +25,39 @@ export const FullscreenCardView = ({
 
   const stars = character.rarity === "Legendary" ? 5 : character.rarity === "Epic" ? 4 : character.rarity === "Rare" ? 3 : 2;
 
+  const rarityColors = {
+    "Legendary": "from-amber-500 via-yellow-400 to-amber-500",
+    "Epic": "from-purple-500 via-pink-400 to-purple-500",
+    "Rare": "from-blue-500 via-cyan-400 to-blue-500",
+    "Common": "from-slate-500 via-gray-400 to-slate-500",
+  };
+
+  const rarityGlow = character.rarity === "Legendary" 
+    ? "shadow-[0_0_80px_rgba(251,191,36,0.6)]" 
+    : character.rarity === "Epic" 
+    ? "shadow-[0_0_60px_rgba(168,85,247,0.5)]"
+    : "shadow-[0_0_40px_rgba(59,130,246,0.4)]";
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[95vh] p-0 overflow-hidden bg-black/95 border-primary/30">
+        {/* Animated background particles/lights */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className={`absolute inset-0 bg-gradient-to-br ${rarityColors[character.rarity]} opacity-10 animate-pulse`} />
+          {Array.from({ length: 20 }).map((_, i) => (
+            <div
+              key={i}
+              className={`absolute w-1 h-1 bg-gradient-to-r ${rarityColors[character.rarity]} rounded-full animate-float`}
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+                animationDelay: `${Math.random() * 3}s`,
+                animationDuration: `${3 + Math.random() * 4}s`,
+              }}
+            />
+          ))}
+        </div>
+
         <Button
           variant="ghost"
           size="icon"
@@ -37,23 +67,27 @@ export const FullscreenCardView = ({
           <X className="w-5 h-5" />
         </Button>
 
-        <div className="grid md:grid-cols-2 gap-0 h-full">
+        <div className="grid md:grid-cols-2 gap-0 h-full relative z-10">
           {/* Image Section */}
           <div className="relative aspect-[3/4] md:aspect-auto overflow-hidden">
             <img
               src={character.image}
               alt={character.name}
-              className="w-full h-full object-cover"
+              className={`w-full h-full object-cover animate-scale-in ${rarityGlow}`}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
             
-            <div className="absolute top-4 left-4 flex gap-1">
+            <div className="absolute top-4 left-4 flex gap-1 animate-fade-in">
               {Array.from({ length: stars }).map((_, i) => (
-                <Star key={i} className="w-6 h-6 fill-amber-400 text-amber-400 drop-shadow-lg" />
+                <Star 
+                  key={i} 
+                  className="w-6 h-6 fill-amber-400 text-amber-400 drop-shadow-lg animate-pulse" 
+                  style={{ animationDelay: `${i * 0.1}s` }}
+                />
               ))}
             </div>
 
-            <Badge className="absolute top-4 right-4 text-lg px-3 py-1">
+            <Badge className={`absolute top-4 right-4 text-lg px-3 py-1 bg-gradient-to-r ${rarityColors[character.rarity]} border-0 animate-fade-in`}>
               {character.rarity}
             </Badge>
           </div>

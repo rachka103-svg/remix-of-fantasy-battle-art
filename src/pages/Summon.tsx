@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navigation from "@/components/Navigation";
 import CharacterCard from "@/components/CharacterCard";
+import { FullscreenCardView } from "@/components/FullscreenCardView";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -9,12 +10,33 @@ import { Sparkles, Gem } from "lucide-react";
 import { toast } from "sonner";
 import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
+import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 
 const Summon = () => {
   const [summoning, setSummoning] = useState(false);
   const [summonedCharacters, setSummonedCharacters] = useState<Character[]>([]);
-  const [gems, setGems] = useState(1000);
   const [pityCounter, setPityCounter] = useState(0);
+  const [showFullscreenCard, setShowFullscreenCard] = useState(false);
+  const [highestRarityCard, setHighestRarityCard] = useState<Character | null>(null);
+  
+  const { inventory, addCard, removeGems } = usePlayerInventory();
+
+  // Load pity counter from localStorage
+  useEffect(() => {
+    const savedPity = localStorage.getItem("summonPityCounter");
+    if (savedPity) {
+      setPityCounter(parseInt(savedPity));
+    }
+  }, []);
+
+  const getHighestRarityCard = (characters: Character[]): Character => {
+    const rarityOrder = { "Legendary": 4, "Epic": 3, "Rare": 2, "Common": 1 };
+    return characters.reduce((highest, current) => {
+      const currentValue = rarityOrder[current.rarity] || 0;
+      const highestValue = rarityOrder[highest.rarity] || 0;
+      return currentValue > highestValue ? current : highest;
+    }, characters[0]);
+  };
 
   const getSummonedCharacter = (currentPity: number): Character => {
     const legendaryChars = historicalCharacters.filter(c => c.rarity === "Legendary");
@@ -41,13 +63,13 @@ const Summon = () => {
 
   const performSummon = (count: number) => {
     const cost = count === 1 ? 100 : 800;
-    if (gems < cost) {
+    if (inventory.gems < cost) {
       toast.error("Not enough gems!");
       return;
     }
 
     setSummoning(true);
-    setGems(prev => prev - cost);
+    removeGems(cost);
     
     setTimeout(() => {
       const newCharacters: Character[] = [];
@@ -57,6 +79,9 @@ const Summon = () => {
         const character = getSummonedCharacter(newPity);
         newCharacters.push(character);
         
+        // Add to owned cards - pass the full character object
+        addCard(character);
+        
         if (character.rarity === "Legendary") {
           newPity = 0;
         } else {
@@ -65,8 +90,17 @@ const Summon = () => {
       }
       
       setPityCounter(newPity);
+      localStorage.setItem("summonPityCounter", newPity.toString());
+      
       setSummonedCharacters(newCharacters);
       setSummoning(false);
+      
+      // Show fullscreen reveal for highest rarity card after a brief delay
+      setTimeout(() => {
+        const highest = getHighestRarityCard(newCharacters);
+        setHighestRarityCard(highest);
+        setShowFullscreenCard(true);
+      }, 500);
       
       const legendaryCount = newCharacters.filter(c => c.rarity === "Legendary").length;
       if (legendaryCount > 0) {
@@ -96,7 +130,7 @@ const Summon = () => {
           <div className="flex items-center justify-center gap-4 mb-4">
             <div className="flex items-center gap-2 text-accent font-bold text-xl">
               <Gem className="w-6 h-6" />
-              {gems} Gems
+              {inventory.gems} Gems
             </div>
           </div>
           <div className="max-w-md mx-auto">
@@ -148,7 +182,7 @@ const Summon = () => {
                   variant="hero"
                   size="lg"
                   onClick={() => performSummon(1)}
-                  disabled={summoning || gems < 100}
+                  disabled={summoning || inventory.gems < 100}
                   className="text-lg"
                 >
                   <Sparkles className="w-5 h-5" />
@@ -158,7 +192,7 @@ const Summon = () => {
                   variant="premium"
                   size="lg"
                   onClick={() => performSummon(10)}
-                  disabled={summoning || gems < 800}
+                  disabled={summoning || inventory.gems < 800}
                   className="text-lg"
                 >
                   <Gem className="w-5 h-5" />
@@ -200,6 +234,13 @@ const Summon = () => {
           </Card>
         </div>
       </div>
+
+      {/* Fullscreen card reveal with stunning effects */}
+      <FullscreenCardView
+        character={highestRarityCard}
+        isOpen={showFullscreenCard}
+        onClose={() => setShowFullscreenCard(false)}
+      />
     </div>
   );
 };
