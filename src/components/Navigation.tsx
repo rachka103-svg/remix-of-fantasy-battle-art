@@ -1,3 +1,4 @@
+import { SaveProgressButton } from "./SaveProgressButton";
 import { Link, useLocation } from "react-router-dom";
 import { Swords, Users, Sparkles, BookOpen, Shield, Trophy, Calendar, Award, Menu, LogOut, User, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,10 @@ const Navigation = () => {
             <h1 className="text-2xl font-bold gradient-primary bg-clip-text text-transparent">
               Battle Heroines
             </h1>
+          </div>
+          
+          <div className="hidden md:flex items-center gap-2">
+            <SaveProgressButton />
           </div>
           
           <div className="flex gap-1 items-center">

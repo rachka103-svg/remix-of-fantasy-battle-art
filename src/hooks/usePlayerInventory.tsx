@@ -3,6 +3,7 @@ import { Character } from "@/types/character";
 import { historicalCharacters } from "@/data/historicalCharacters";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useAutoSave } from "./useAutoSave";
 
 export interface PlayerInventory {
   ownedCards: Character[]; // All card instances including duplicates
@@ -41,6 +42,10 @@ const getDefaultInventory = (): PlayerInventory => {
 };
 
 export const usePlayerInventory = () => {
+  const { saveProgress } = useAutoSave({
+    onSaveError: (error) => console.error("Auto-save error:", error),
+  });
+
   const [inventory, setInventory] = useState<PlayerInventory>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -143,8 +148,8 @@ export const usePlayerInventory = () => {
 
   const saveToDatabase = async (userId: string) => {
     try {
-      // Save player stats
-      await supabase
+      // Save player stats with proper upsert to avoid duplicate key errors
+      const { error: statsError } = await supabase
         .from("player_stats")
         .upsert({
           user_id: userId,
@@ -152,25 +157,49 @@ export const usePlayerInventory = () => {
           player_exp: inventory.playerExp,
           player_exp_to_next_level: inventory.playerExpToNextLevel,
           total_gems: inventory.gems,
+        }, {
+          onConflict: 'user_id'
         });
 
-      // Save each card
-      for (const card of inventory.ownedCards) {
-        if (card.instanceId) {
-          await supabase
-            .from("card_inventory")
-            .upsert({
-              user_id: userId,
-              card_id: card.id,
-              instance_id: card.instanceId,
-              level: card.level,
-              experience: card.experience,
-              stars: card.stars,
-              power: card.power,
-              stats: card.stats,
-            });
-        }
+      if (statsError) throw statsError;
+
+      // Delete all existing cards for this user first to avoid duplicates
+      await supabase
+        .from("card_inventory")
+        .delete()
+        .eq("user_id", userId);
+
+      // Save each card with proper batch insert
+      if (inventory.ownedCards.length > 0) {
+        const cardsToInsert = inventory.ownedCards
+          .filter(card => card.instanceId)
+          .map(card => ({
+            user_id: userId,
+            card_id: card.id,
+            instance_id: card.instanceId!,
+            level: card.level,
+            experience: card.experience,
+            stars: card.stars,
+            power: card.power,
+            stats: card.stats,
+          }));
+
+        const { error: cardsError } = await supabase
+          .from("card_inventory")
+          .insert(cardsToInsert);
+
+        if (cardsError) throw cardsError;
       }
+
+      // Auto-save to game_progress for comprehensive tracking
+      await saveProgress({
+        level: inventory.playerLevel,
+        score: inventory.playerExp,
+        inventory: inventory.ownedCards.map(c => c.id),
+        settings: { gems: inventory.gems },
+        current_team: [],
+      });
+
     } catch (error) {
       console.error("Error saving to database:", error);
     }

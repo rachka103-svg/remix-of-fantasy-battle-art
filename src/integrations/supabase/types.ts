@@ -119,6 +119,48 @@ export type Database = {
         }
         Relationships: []
       }
+      game_progress: {
+        Row: {
+          created_at: string | null
+          current_team: Json | null
+          id: string
+          inventory: Json | null
+          last_saved: string | null
+          level: number | null
+          position: Json | null
+          score: number | null
+          settings: Json | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          current_team?: Json | null
+          id?: string
+          inventory?: Json | null
+          last_saved?: string | null
+          level?: number | null
+          position?: Json | null
+          score?: number | null
+          settings?: Json | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          current_team?: Json | null
+          id?: string
+          inventory?: Json | null
+          last_saved?: string | null
+          level?: number | null
+          position?: Json | null
+          score?: number | null
+          settings?: Json | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       milestones: {
         Row: {
           claimed: boolean | null
