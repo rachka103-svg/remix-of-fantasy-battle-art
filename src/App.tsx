@@ -13,6 +13,7 @@ import Admin from "./pages/Admin";
 import Summon from "./pages/Summon";
 import Team from "./pages/Team";
 import Battle from "./pages/Battle";
+import Campaign from "./pages/Campaign";
 import Arena from "./pages/Arena";
 import Events from "./pages/Events";
 import Leaderboard from "./pages/Leaderboard";
@@ -42,6 +43,7 @@ const App = () => {
             <Route path="/summon" element={<Summon />} />
             <Route path="/team" element={<Team />} />
             <Route path="/battle" element={<Battle />} />
+            <Route path="/campaign" element={<Campaign />} />
             <Route path="/arena" element={<Arena />} />
             <Route path="/events" element={<Events />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
