@@ -71,7 +71,7 @@ const Gallery = () => {
     };
 
     const value = rarityValues[character.rarity];
-    removeCard(character.id);
+    removeCard(character.id, character.instanceId);
     addMaterials({
       "Gold Coins": value.gold,
       "Enhancement Stones": value.stones,
@@ -80,14 +80,19 @@ const Gallery = () => {
     setSelectedCharacter(null);
   };
 
-  const handleImageGenerated = (imageUrl: string, characterData?: any) => {
+  const handleImageGenerated = (imageUrl: string, characterData?: Character) => {
     if (characterData) {
-      // Add the new generated character to collection
       addCard(characterData);
-      toast.success(`New character "${characterData.name}" added to your collection!`);
-    } else {
-      toast.success("New character art generated!");
+      toast.success(`${characterData.name} added to your collection!`);
+    } else if (fullscreenCharacter) {
+      // Update the portrait of the existing character
+      const updatedChar = { ...fullscreenCharacter, image: imageUrl };
+      removeCard(fullscreenCharacter.id, fullscreenCharacter.instanceId);
+      addCard(updatedChar);
+      setFullscreenCharacter(updatedChar);
+      toast.success("Portrait updated!");
     }
+    setShowAIEditor(false);
   };
 
   return (
@@ -215,8 +220,10 @@ const Gallery = () => {
           }
         }}
         onEditWithAI={() => {
-          setAIEditMode("edit");
-          setShowAIEditor(true);
+          if (fullscreenCharacter) {
+            setAIEditMode("edit");
+            setShowAIEditor(true);
+          }
         }}
       />
 

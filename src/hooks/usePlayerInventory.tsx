@@ -280,10 +280,15 @@ export const usePlayerInventory = () => {
     });
   };
 
-  const removeCard = (instanceId: string) => {
+  const removeCard = (cardId: string, instanceId?: string) => {
     setInventory(prev => ({
       ...prev,
-      ownedCards: prev.ownedCards.filter(c => c.instanceId !== instanceId),
+      ownedCards: instanceId 
+        ? prev.ownedCards.filter(c => c.instanceId !== instanceId)
+        : prev.ownedCards.filter((c, idx) => 
+            // Remove first instance of this card ID
+            idx !== prev.ownedCards.findIndex(card => card.id === cardId)
+          ),
     }));
   };
 

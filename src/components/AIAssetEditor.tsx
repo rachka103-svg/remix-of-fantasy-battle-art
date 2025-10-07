@@ -46,9 +46,10 @@ export const AIAssetEditor = ({
 
     setIsGenerating(true);
     try {
+      const styleGuide = "Photorealistic portrait style with cinematic lighting, professional studio photography, detailed features, ultra high quality";
       const enhancedPrompt = mode === "generate" 
-        ? `Create a realistic, photorealistic portrait of ${prompt}. Ultra high quality, detailed, cinematic lighting, professional photography style.`
-        : prompt;
+        ? `${styleGuide}. ${prompt}`
+        : `${styleGuide}. Modify the existing portrait: ${prompt}`;
 
       const { data, error } = await supabase.functions.invoke('ai-asset-editor', {
         body: { 
@@ -113,20 +114,17 @@ export const AIAssetEditor = ({
 
   const handleUse = () => {
     if (generatedImage && onImageGenerated) {
-      if (mode === "generate") {
-        const newCharacter = createCharacterFromGeneration();
-        onImageGenerated(generatedImage, newCharacter);
-      } else {
-        onImageGenerated(generatedImage);
-      }
-      toast.success(mode === "generate" ? "Character created!" : "Image applied!");
+      onImageGenerated(generatedImage, mode === "generate" ? createCharacterFromGeneration() : undefined);
       onClose();
-      // Reset form
-      setPrompt("");
-      setCharacterName("");
-      setCharacterClass("");
-      setGeneratedImage(null);
+      resetForm();
     }
+  };
+
+  const resetForm = () => {
+    setPrompt("");
+    setCharacterName("");
+    setCharacterClass("");
+    setGeneratedImage(null);
   };
 
   return (
@@ -198,14 +196,14 @@ export const AIAssetEditor = ({
 
           <div className="space-y-2">
             <label className="text-sm font-semibold">
-              {mode === "generate" ? "Describe the character's appearance:" : "How should we edit this image?"}
+              {mode === "generate" ? "Describe the character's appearance*" : "Describe the changes*"}
             </label>
             <Textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={mode === "generate" 
-                ? "e.g., A fierce warrior queen with flowing dark hair, wearing golden armor..."
-                : "e.g., Add a crown, change the background to sunset, make the armor silver..."
+                ? "e.g., A fierce warrior queen with flowing dark hair, golden armor, and glowing eyes"
+                : "e.g., Add a crown, change hair to red, make armor silver, add magical glow, change background to sunset"
               }
               rows={4}
               className="resize-none"
