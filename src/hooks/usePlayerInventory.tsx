@@ -66,6 +66,42 @@ export const usePlayerInventory = () => {
     });
   };
 
+  const addExpToCard = (cardId: string, exp: number) => {
+    setInventory(prev => {
+      const cardIndex = prev.ownedCards.findIndex(c => c.id === cardId);
+      if (cardIndex === -1) return prev;
+
+      const updatedCards = [...prev.ownedCards];
+      const card = { ...updatedCards[cardIndex] };
+      
+      // Add EXP and handle leveling using the 'experience' property
+      const currentExp = card.experience || 0;
+      const newExp = currentExp + exp;
+      const expNeeded = (card.level || 1) * 100; // 100 exp per level
+      
+      if (newExp >= expNeeded && card.level < card.maxLevel) {
+        // Level up
+        card.level = (card.level || 1) + 1;
+        card.experience = newExp - expNeeded;
+        
+        // Increase stats on level up
+        const statIncrease = Math.floor(card.power * 0.1); // 10% stat increase per level
+        card.power = card.power + statIncrease;
+        if (card.stats) {
+          card.stats.hp = Math.floor(card.stats.hp * 1.1);
+          card.stats.attack = Math.floor(card.stats.attack * 1.1);
+          card.stats.defense = Math.floor(card.stats.defense * 1.1);
+          card.stats.speed = Math.floor(card.stats.speed * 1.05);
+        }
+      } else {
+        card.experience = newExp;
+      }
+      
+      updatedCards[cardIndex] = card;
+      return { ...prev, ownedCards: updatedCards };
+    });
+  };
+
   const removeCard = (characterId: string) => {
     setInventory(prev => ({
       ...prev,
@@ -119,6 +155,7 @@ export const usePlayerInventory = () => {
     removeMaterials,
     addGems,
     removeGems,
+    addExpToCard,
     hasCard,
   };
 };

@@ -73,7 +73,7 @@ interface BattleState {
 }
 
 const Battle = () => {
-  const { inventory, addMaterials, addGems } = usePlayerInventory();
+  const { inventory, addMaterials, addGems, addExpToCard } = usePlayerInventory();
   const [stages, setStages] = useState<Stage[]>(initialStages);
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
   const [offlineRewards, setOfflineRewards] = useState<any>(null);
@@ -230,65 +230,62 @@ const Battle = () => {
   };
 
   const startBattle = (stage: Stage) => {
+    if (playerTeam.length === 0) {
+      toast.error("Select a team first!");
+      return;
+    }
+
     setSelectedStage(stage);
-    setBattle({
-      active: true,
-      stage,
-      playerHP: 100,
-      enemyHP: 100,
-      turn: 1,
-      log: [`Battle started at ${stage.name}!`],
-    });
-    toast.success(`Entering ${stage.name}!`);
-  };
+    
+    // Perform instant power-based battle
+    const playerBattleTeam = playerTeam.map((char) =>
+      convertToBattleCharacter(char)
+    );
+    const enemyBattleTeam = generateEnemyTeam(stage.id, stage.enemies, 1.0);
 
-  const performAction = (action: "attack" | "skill" | "defend") => {
-    if (!battle.active) return;
+    const result = performPowerBasedBattle(playerBattleTeam, enemyBattleTeam);
 
-    const damage = action === "attack" ? 15 + Math.random() * 10 : action === "skill" ? 25 + Math.random() * 15 : 5;
-    const enemyDamage = action === "defend" ? 5 + Math.random() * 5 : 10 + Math.random() * 10;
-
-    const newEnemyHP = Math.max(0, battle.enemyHP - damage);
-    const newPlayerHP = Math.max(0, battle.playerHP - enemyDamage);
-
-    const actionText = action === "attack" ? "attacked" : action === "skill" ? "used skill" : "defended";
-    const newLog = [
-      ...battle.log,
-      `Turn ${battle.turn}: You ${actionText} for ${damage.toFixed(0)} damage!`,
-      `Enemy countered for ${enemyDamage.toFixed(0)} damage!`,
-    ];
-
-    if (newEnemyHP === 0) {
-      newLog.push("🎉 VICTORY! Stage cleared!");
-      const stageRewards = battle.stage!.rewards;
+    if (result.victory) {
+      // Victory - distribute rewards
+      const stageRewards = stage.rewards;
       addGems(stageRewards.gems);
+      
+      // Distribute EXP equally to all team members
+      const expPerCard = Math.floor(stageRewards.exp / playerTeam.length);
+      playerTeam.forEach(card => {
+        addExpToCard(card.id, expPerCard);
+      });
       
       // Mark stage as cleared
       setStages((prev) =>
-        prev.map((s) => (s.id === battle.stage!.id ? { ...s, cleared: true } : s))
+        prev.map((s) => (s.id === stage.id ? { ...s, cleared: true } : s))
       );
       
-      toast.success(`Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP`);
-      setTimeout(() => {
-        setBattle({ ...battle, active: false, log: [] });
-        setSelectedStage(null);
-      }, 2000);
-    } else if (newPlayerHP === 0) {
-      newLog.push("💀 DEFEAT! Try again with a stronger team.");
-      toast.error("Defeated! Build a stronger team and try again.");
-      setTimeout(() => {
-        setBattle({ ...battle, active: false, log: [] });
-        setSelectedStage(null);
-      }, 2000);
+      // Add materials
+      addMaterials({
+        "Enhancement Stones": Math.floor(Math.random() * 3 + 1),
+        "Gold Coins": Math.floor(Math.random() * 200 + 100),
+      });
+      
+      toast.success(`⭐ Victory! +${stageRewards.gems} gems, +${stageRewards.exp} EXP distributed to team!`);
+    } else {
+      toast.error("💀 Defeat! Strengthen your team and try again.");
     }
 
+    // Show battle logs
     setBattle({
-      ...battle,
-      playerHP: newPlayerHP,
-      enemyHP: newEnemyHP,
-      turn: battle.turn + 1,
-      log: newLog.slice(-6),
+      active: true,
+      stage,
+      playerHP: result.victory ? 75 : 0,
+      enemyHP: result.victory ? 0 : 75,
+      turn: 1,
+      log: result.logs.map(l => `${l.attacker}: ${l.action}`),
     });
+
+    setTimeout(() => {
+      setBattle({ ...battle, active: false, log: [] });
+      setSelectedStage(null);
+    }, 3000);
   };
 
   const startBossBattle = (boss: Boss) => {
@@ -370,36 +367,15 @@ const Battle = () => {
             </div>
 
             {/* Actions */}
+            {/* Battle result shown automatically - no manual actions needed */}
             <Card className="p-6 gradient-card max-w-4xl mx-auto mb-6">
-              <h3 className="text-xl font-bold mb-4 text-center">Turn {battle.turn}</h3>
-              <div className="grid grid-cols-3 gap-4">
-                <Button 
-                  onClick={() => performAction("attack")} 
-                  variant="hero" 
-                  size="lg"
-                  className="h-20"
-                >
-                  <Swords className="w-6 h-6 mr-2" />
-                  Attack
-                </Button>
-                <Button 
-                  onClick={() => performAction("skill")} 
-                  variant="premium" 
-                  size="lg"
-                  className="h-20"
-                >
-                  <Zap className="w-6 h-6 mr-2" />
-                  Skill
-                </Button>
-                <Button 
-                  onClick={() => performAction("defend")} 
-                  variant="outline" 
-                  size="lg"
-                  className="h-20"
-                >
-                  <Shield className="w-6 h-6 mr-2" />
-                  Defend
-                </Button>
+              <div className="text-center space-y-4">
+                <h3 className="text-2xl font-bold">
+                  {battle.playerHP > 0 ? "⭐ VICTORY!" : "💀 DEFEAT"}
+                </h3>
+                <p className="text-muted-foreground">
+                  Battle decided by team power comparison
+                </p>
               </div>
             </Card>
 
