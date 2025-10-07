@@ -248,14 +248,20 @@ export const usePlayerInventory = () => {
         if (cardsError) throw cardsError;
       }
 
-      // Auto-save to game_progress for comprehensive tracking
-      await saveProgress({
-        level: inventory.playerLevel,
-        score: inventory.playerExp,
-        inventory: inventory.ownedCards.map(c => c.id),
-        settings: { gems: inventory.gems },
-        current_team: [],
-      });
+      // Auto-save to game_progress for comprehensive tracking (with server context)
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (currentUser) {
+        const selectedServerId = localStorage.getItem(`selected_server_${currentUser.id}`);
+        if (selectedServerId) {
+          await saveProgress({
+            level: inventory.playerLevel,
+            score: inventory.playerExp,
+            inventory: inventory.ownedCards.map(c => c.id),
+            settings: { gems: inventory.gems },
+            current_team: [],
+          });
+        }
+      }
 
     } catch (error) {
       console.error("Error saving to database:", error);

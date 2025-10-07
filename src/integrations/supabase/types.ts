@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      bot_users: {
+        Row: {
+          bot_level: number
+          bot_name: string
+          bot_rating: number
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          team_composition: Json
+        }
+        Insert: {
+          bot_level?: number
+          bot_name: string
+          bot_rating?: number
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          team_composition?: Json
+        }
+        Update: {
+          bot_level?: number
+          bot_name?: string
+          bot_rating?: number
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          team_composition?: Json
+        }
+        Relationships: []
+      }
       card_inventory: {
         Row: {
           card_id: string

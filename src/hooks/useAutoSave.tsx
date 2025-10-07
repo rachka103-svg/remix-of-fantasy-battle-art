@@ -48,10 +48,19 @@ export const useAutoSave = (options: AutoSaveOptions = {}) => {
       try {
         setIsSaving(true);
         
+        // Get current server ID
+        const selectedServerId = localStorage.getItem(`selected_server_${user.id}`);
+        if (!selectedServerId) {
+          console.warn("No server selected for save");
+          setIsSaving(false);
+          return;
+        }
+        
         const { error } = await supabase
           .from("game_progress")
           .upsert({
             user_id: user.id,
+            server_id: selectedServerId,
             ...data,
             last_saved: new Date().toISOString(),
           });
@@ -95,10 +104,18 @@ export const useAutoSave = (options: AutoSaveOptions = {}) => {
     if (!user) return null;
 
     try {
+      // Get current server ID
+      const selectedServerId = localStorage.getItem(`selected_server_${user.id}`);
+      if (!selectedServerId) {
+        console.warn("No server selected for load");
+        return null;
+      }
+
       const { data, error } = await supabase
         .from("game_progress")
         .select("*")
         .eq("user_id", user.id)
+        .eq("server_id", selectedServerId)
         .maybeSingle();
 
       if (error) throw error;

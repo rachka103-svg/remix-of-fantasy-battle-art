@@ -86,25 +86,64 @@ const Arena = () => {
         return;
       }
 
-      // Generate bot team with actual characters
-      const botTeamSize = 3;
-      const availableChars = [...historicalCharacters].sort(() => Math.random() - 0.5);
-      const botCharacters = availableChars.slice(0, botTeamSize);
-      
-      // Scale bot stats based on player rating
-      const scaleFactor = 0.8 + (pvpRating / 2000);
-      const scaledBotTeam = botCharacters.map(char => ({
-        ...char,
-        stats: {
-          ...char.stats,
-          hp: Math.floor(char.stats.hp * scaleFactor),
-          attack: Math.floor(char.stats.attack * scaleFactor),
-          defense: Math.floor(char.stats.defense * scaleFactor),
-        },
-      }));
+      // Fetch bot users from database
+      const { data: botUsers, error: botError } = await supabase
+        .from("bot_users")
+        .select("*")
+        .eq("is_active", true);
+
+      if (botError) throw botError;
+
+      if (!botUsers || botUsers.length === 0) {
+        toast({
+          title: "No Opponents",
+          description: "No bot opponents available",
+          variant: "destructive",
+        });
+        setIsSearching(false);
+        return;
+      }
+
+      // Select a bot with similar rating (±200)
+      const matchingBots = botUsers.filter(
+        bot => Math.abs(bot.bot_rating - pvpRating) <= 300
+      );
+      const selectedBot = matchingBots.length > 0
+        ? matchingBots[Math.floor(Math.random() * matchingBots.length)]
+        : botUsers[Math.floor(Math.random() * botUsers.length)];
+
+      // Parse bot team composition
+      const botTeamData = selectedBot.team_composition as Array<{
+        id: string;
+        level: number;
+        power: number;
+      }>;
+
+      // Convert bot team data to Character objects
+      const botTeam = botTeamData.map(botChar => {
+        const baseChar = historicalCharacters.find(c => c.id === botChar.id);
+        if (!baseChar) return null;
+
+        // Scale stats based on bot's power level
+        const scaleFactor = botChar.power / 1000;
+        return {
+          ...baseChar,
+          stats: {
+            ...baseChar.stats,
+            hp: Math.floor(baseChar.stats.hp * scaleFactor),
+            attack: Math.floor(baseChar.stats.attack * scaleFactor),
+            defense: Math.floor(baseChar.stats.defense * scaleFactor),
+          },
+        };
+      }).filter(Boolean) as Character[];
+
+      toast({
+        title: "Opponent Found!",
+        description: `Facing ${selectedBot.bot_name} (Rating: ${selectedBot.bot_rating})`,
+      });
 
       // Start cinematic battle simulation
-      simulateCinematicBattle(playerTeam.slice(0, 3), scaledBotTeam, user.id);
+      simulateCinematicBattle(playerTeam.slice(0, 3), botTeam, user.id, selectedBot.bot_name);
     } catch (error) {
       console.error("Arena error:", error);
       toast({
@@ -119,13 +158,14 @@ const Arena = () => {
   const simulateCinematicBattle = async (
     playerBattleTeam: Character[],
     opponentTeam: Character[],
-    userId: string
+    userId: string,
+    opponentName?: string
   ) => {
     const opponentNames = opponentTeam.map(c => c.name).join(", ");
     
     toast({
-      title: "Match Found!",
-      description: `Facing: ${opponentNames}`,
+      title: "Battle Starting!",
+      description: `${opponentName || "Opponent"}'s Team: ${opponentNames}`,
     });
 
     // Brief delay for teams to appear
