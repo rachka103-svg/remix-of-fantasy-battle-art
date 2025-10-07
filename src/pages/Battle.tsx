@@ -5,6 +5,7 @@ import { MilestonesPanel } from "@/components/MilestonesPanel";
 import OfflineRewardsModal from "@/components/OfflineRewardsModal";
 import EnemyFormation from "@/components/EnemyFormation";
 import { TowerCharacterSelect } from "@/components/TowerCharacterSelect";
+import { TurnBasedBattle } from "@/components/TurnBasedBattle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -103,6 +104,8 @@ const Battle = () => {
   const [selectedTowerCharacter, setSelectedTowerCharacter] = useState<Character | null>(null);
   const [showTowerCharacterSelect, setShowTowerCharacterSelect] = useState(false);
   const [highestStage, setHighestStage] = useState(1);
+  const [showTurnBasedBattle, setShowTurnBasedBattle] = useState(false);
+  const [towerEnemy, setTowerEnemy] = useState<Character | null>(null);
 
   // Load saved data from cloud
   useEffect(() => {
@@ -601,78 +604,72 @@ const Battle = () => {
     setShowTowerCharacterSelect(false);
     setSelectedTowerCharacter(character);
     
-    // Show cinematic battle intro
-    setBattle({
-      active: true,
-      stage: selectedStage,
-      playerHP: 100,
-      enemyHP: 100,
-      turn: 1,
-      log: ["Tower Battle starting..."],
-    });
-
-    // Wait for cinematic animation
-    setTimeout(() => {
-      // Single character battle
-      const playerBattleChar = convertToBattleCharacter(character);
-      const floorNumber = selectedStage.id - 1000;
-      const enemyBattleTeam = generateEnemyTeam(floorNumber, selectedStage.enemies, 1.2);
-
-      // Calculate victory based on single character power vs enemy team
-      const playerPower = playerBattleChar.power;
-      const enemyTotalPower = enemyBattleTeam.reduce((sum, e) => sum + e.power, 0);
-      
-      const victory = playerPower > enemyTotalPower;
-
-      if (victory) {
-        // Victory - distribute rewards
-        addGems(selectedStage.rewards.gems);
-        addExpToPlayer(selectedStage.rewards.exp);
-        
-        // Add EXP to the character used
-        if (character.instanceId) {
-          addExpToCard(character.instanceId, selectedStage.rewards.exp);
-        }
-        
-        // Mark floor as cleared
-        setTowerFloors(prev => 
-          prev.map(f => 
-            f.floor === floorNumber 
-              ? { ...f, cleared: true } 
-              : f
-          )
-        );
-        
-        // Add materials
-        addMaterials({
-          "Enhancement Stones": Math.floor(Math.random() * 5 + 2),
-          "Gold Coins": Math.floor(Math.random() * 300 + 200),
-        });
-        
-        toast.success(`⭐ Floor ${floorNumber} Cleared! +${selectedStage.rewards.gems} gems, +${selectedStage.rewards.exp} EXP!`);
-      } else {
-        toast.error("💀 Your hero wasn't strong enough! Train more and try again.");
+    // Generate enemy for tower battle
+    const floorNumber = selectedStage.id - 1000;
+    const enemyTeam = generateStageEnemies(floorNumber, 1);
+    const enemy = enemyTeam[0];
+    
+    // Scale enemy stats based on floor
+    const scaledEnemy: Character = {
+      ...enemy,
+      level: floorNumber,
+      power: 3000 + (floorNumber * 500),
+      stats: {
+        hp: 500 + (floorNumber * 100),
+        attack: 80 + (floorNumber * 15),
+        defense: 60 + (floorNumber * 10),
+        speed: 50 + (floorNumber * 5),
+        critRate: 10 + Math.min(floorNumber, 30),
       }
+    };
+    
+    setTowerEnemy(scaledEnemy);
+    setShowTurnBasedBattle(true);
+  };
 
-      // Update battle with results
-      setBattle({
-        active: true,
-        stage: selectedStage,
-        playerHP: victory ? 70 : 0,
-        enemyHP: victory ? 0 : 85,
-        turn: 2,
-        log: [
-          `${character.name} (Power: ${playerPower}) vs Enemies (Power: ${enemyTotalPower})`,
-          victory ? `${character.name} overwhelms the enemies!` : "The enemies proved too strong!"
-        ],
-      });
+  const handleTowerVictory = () => {
+    if (!selectedStage || !selectedTowerCharacter) return;
+    
+    const floorNumber = selectedStage.id - 1000;
+    
+    // Victory - distribute rewards
+    addGems(selectedStage.rewards.gems);
+    addExpToPlayer(selectedStage.rewards.exp);
+    
+    // Add EXP to the character used
+    if (selectedTowerCharacter.instanceId) {
+      addExpToCard(selectedTowerCharacter.instanceId, selectedStage.rewards.exp);
+    }
+    
+    // Mark floor as cleared
+    setTowerFloors(prev => 
+      prev.map(f => 
+        f.floor === floorNumber 
+          ? { ...f, cleared: true } 
+          : f
+      )
+    );
+    
+    // Add materials
+    addMaterials({
+      "Enhancement Stones": Math.floor(Math.random() * 5 + 2),
+      "Gold Coins": Math.floor(Math.random() * 300 + 200),
+    });
+    
+    toast.success(`⭐ Floor ${floorNumber} Cleared! +${selectedStage.rewards.gems} gems, +${selectedStage.rewards.exp} EXP!`);
+    
+    setShowTurnBasedBattle(false);
+    setSelectedStage(null);
+    setSelectedTowerCharacter(null);
+    setTowerEnemy(null);
+  };
 
-      setTimeout(() => {
-        setBattle({ active: false, stage: null, playerHP: 100, enemyHP: 100, turn: 1, log: [] });
-        setSelectedStage(null);
-        setSelectedTowerCharacter(null);
-      }, 4000);
-    }, 3000);
+  const handleTowerDefeat = () => {
+    toast.error("💀 Your hero wasn't strong enough! Train more and try again.");
+    setShowTurnBasedBattle(false);
+    setSelectedStage(null);
+    setSelectedTowerCharacter(null);
+    setTowerEnemy(null);
   };
 
   if (battle.active && battle.stage) {
@@ -840,6 +837,26 @@ const Battle = () => {
           characters={inventory.ownedCards}
           onSelect={startTowerBattle}
         />
+      )}
+
+      {/* Turn-Based Battle Modal for Tower */}
+      {showTurnBasedBattle && selectedTowerCharacter && towerEnemy && (
+        <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="max-w-4xl w-full">
+            <div className="text-center mb-6">
+              <h2 className="text-3xl font-bold gradient-primary bg-clip-text text-transparent">
+                Tower Floor {selectedStage?.id ? selectedStage.id - 1000 : 1}
+              </h2>
+              <p className="text-muted-foreground">Turn-Based Combat</p>
+            </div>
+            <TurnBasedBattle
+              playerCharacter={selectedTowerCharacter}
+              enemyCharacter={towerEnemy}
+              onVictory={handleTowerVictory}
+              onDefeat={handleTowerDefeat}
+            />
+          </div>
+        </div>
       )}
       
       <div className="container mx-auto px-4 py-8">

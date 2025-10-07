@@ -14,6 +14,7 @@ import { historicalCharacters } from "@/data/historicalCharacters";
 import { usePlayerInventory } from "@/hooks/usePlayerInventory";
 import { toast } from "sonner";
 import { Wand2, Eye, Coins, Lock, CheckCircle, RefreshCw } from "lucide-react";
+import { getRegeneratedPortrait } from "@/utils/regenerateAllPortraits";
 
 const Gallery = () => {
   const [filter, setFilter] = useState<Rarity | "All">("All");
@@ -25,19 +26,31 @@ const Gallery = () => {
   const [showAIEditor, setShowAIEditor] = useState(false);
   const [aiEditMode, setAIEditMode] = useState<"generate" | "edit">("generate");
   const [showRegenerationModal, setShowRegenerationModal] = useState(false);
+  const [portraitUpdateTrigger, setPortraitUpdateTrigger] = useState(0);
   
   const { inventory, addCard, removeCard, addMaterials, removeMaterials, hasCard, evolveCard, enhanceCard, getDuplicates } = usePlayerInventory();
 
+  // Apply regenerated portraits to characters
+  const charactersWithUpdatedPortraits = historicalCharacters.map(char => {
+    const regeneratedPortrait = getRegeneratedPortrait(char.id);
+    return regeneratedPortrait ? { ...char, image: regeneratedPortrait } : char;
+  });
+
 
   const filteredByRarity = filter === "All"
-    ? historicalCharacters
-    : historicalCharacters.filter(char => char.rarity === filter);
+    ? charactersWithUpdatedPortraits
+    : charactersWithUpdatedPortraits.filter(char => char.rarity === filter);
 
   const filteredCharacters = ownershipFilter === "All"
     ? filteredByRarity
     : ownershipFilter === "Owned"
     ? filteredByRarity.filter(char => hasCard(char.id))
     : filteredByRarity.filter(char => !hasCard(char.id));
+
+  const handleRegenerationComplete = () => {
+    setPortraitUpdateTrigger(prev => prev + 1);
+    toast.success("All portraits have been regenerated!");
+  };
 
   const handleLevelUp = () => {
     toast.success("Level up feature coming soon!");
@@ -268,9 +281,7 @@ const Gallery = () => {
       <PortraitRegenerationModal
         isOpen={showRegenerationModal}
         onClose={() => setShowRegenerationModal(false)}
-        onComplete={(updatedPortraits) => {
-          console.log(`Regenerated ${updatedPortraits.size} character portraits in photorealistic style`);
-        }}
+        onComplete={handleRegenerationComplete}
       />
     </div>
   );

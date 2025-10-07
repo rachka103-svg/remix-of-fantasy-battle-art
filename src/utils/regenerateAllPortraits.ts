@@ -3,6 +3,28 @@ import { supabase } from "@/integrations/supabase/client";
 
 const REFERENCE_STYLE = "Ultra photorealistic portrait in the style of professional studio photography with cinematic lighting. Highly detailed facial features, authentic historical costume and jewelry, realistic skin texture, dramatic depth of field, bokeh background. Professional color grading, 8K quality, museum-quality historical accuracy.";
 
+// Store updated portraits in localStorage
+const PORTRAITS_STORAGE_KEY = "regenerated_portraits";
+
+export const getRegeneratedPortrait = (characterId: string): string | null => {
+  const stored = localStorage.getItem(PORTRAITS_STORAGE_KEY);
+  if (!stored) return null;
+  
+  try {
+    const portraits = JSON.parse(stored);
+    return portraits[characterId] || null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveRegeneratedPortrait = (characterId: string, imageUrl: string) => {
+  const stored = localStorage.getItem(PORTRAITS_STORAGE_KEY);
+  const portraits = stored ? JSON.parse(stored) : {};
+  portraits[characterId] = imageUrl;
+  localStorage.setItem(PORTRAITS_STORAGE_KEY, JSON.stringify(portraits));
+};
+
 export const regenerateAllPortraits = async (
   onProgress?: (current: number, total: number, characterName: string) => void,
   onComplete?: (updatedCharacters: Map<string, string>) => void
@@ -31,6 +53,8 @@ export const regenerateAllPortraits = async (
       if (error) throw error;
       if (!data?.imageUrl) throw new Error('No image URL returned');
       
+      // Save to localStorage
+      saveRegeneratedPortrait(character.id, data.imageUrl);
       updatedPortraits.set(character.id, data.imageUrl);
       
       // Rate limit protection: 1 request per second
