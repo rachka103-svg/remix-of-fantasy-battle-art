@@ -4,6 +4,7 @@ import IdleBattlePanel from "@/components/IdleBattlePanel";
 import { MilestonesPanel } from "@/components/MilestonesPanel";
 import OfflineRewardsModal from "@/components/OfflineRewardsModal";
 import EnemyFormation from "@/components/EnemyFormation";
+import { TowerCharacterSelect } from "@/components/TowerCharacterSelect";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -40,6 +41,7 @@ interface Stage {
   storyText?: string;
   enemyTeam?: Character[];
   isBoss?: boolean;
+  isTower?: boolean;
 }
 
 const initialStages: Stage[] = [
@@ -80,6 +82,8 @@ const Battle = () => {
   const [currentStageProgress, setCurrentStageProgress] = useState(1);
   const [playerTeam, setPlayerTeam] = useState<Character[]>([]);
   const [isGeneratingStage, setIsGeneratingStage] = useState(false);
+  const [selectedTowerCharacter, setSelectedTowerCharacter] = useState<Character | null>(null);
+  const [showTowerCharacterSelect, setShowTowerCharacterSelect] = useState(false);
 
   // Load saved team
   useEffect(() => {
@@ -400,7 +404,100 @@ const Battle = () => {
       toast.error("Clear previous floor first!");
       return;
     }
-    toast.info(`Entering Tower Floor ${floor.floor}`);
+    
+    // Show character selection modal
+    setShowTowerCharacterSelect(true);
+    setSelectedStage({
+      id: floor.floor + 1000, // Offset to avoid collision
+      name: `Tower Floor ${floor.floor}`,
+      difficulty: floor.floor > 15 ? "Nightmare" : floor.floor > 10 ? "Hard" : "Normal",
+      enemies: floor.enemies,
+      recommendedPower: floor.difficulty * 1000,
+      rewards: floor.rewards,
+      background: battleBg1,
+      cleared: floor.cleared,
+      isTower: true,
+    });
+  };
+
+  const startTowerBattle = (character: Character) => {
+    if (!selectedStage) return;
+    
+    setShowTowerCharacterSelect(false);
+    setSelectedTowerCharacter(character);
+    
+    // Show cinematic battle intro
+    setBattle({
+      active: true,
+      stage: selectedStage,
+      playerHP: 100,
+      enemyHP: 100,
+      turn: 1,
+      log: ["Tower Battle starting..."],
+    });
+
+    // Wait for cinematic animation
+    setTimeout(() => {
+      // Single character battle
+      const playerBattleChar = convertToBattleCharacter(character);
+      const floorNumber = selectedStage.id - 1000;
+      const enemyBattleTeam = generateEnemyTeam(floorNumber, selectedStage.enemies, 1.2);
+
+      // Calculate victory based on single character power vs enemy team
+      const playerPower = playerBattleChar.power;
+      const enemyTotalPower = enemyBattleTeam.reduce((sum, e) => sum + e.power, 0);
+      
+      const victory = playerPower > enemyTotalPower;
+
+      if (victory) {
+        // Victory - distribute rewards
+        addGems(selectedStage.rewards.gems);
+        addExpToPlayer(selectedStage.rewards.exp);
+        
+        // Add EXP to the character used
+        if (character.instanceId) {
+          addExpToCard(character.instanceId, selectedStage.rewards.exp);
+        }
+        
+        // Mark floor as cleared
+        setTowerFloors(prev => 
+          prev.map(f => 
+            f.floor === floorNumber 
+              ? { ...f, cleared: true } 
+              : f
+          )
+        );
+        
+        // Add materials
+        addMaterials({
+          "Enhancement Stones": Math.floor(Math.random() * 5 + 2),
+          "Gold Coins": Math.floor(Math.random() * 300 + 200),
+        });
+        
+        toast.success(`⭐ Floor ${floorNumber} Cleared! +${selectedStage.rewards.gems} gems, +${selectedStage.rewards.exp} EXP!`);
+      } else {
+        toast.error("💀 Your hero wasn't strong enough! Train more and try again.");
+      }
+
+      // Update battle with results
+      setBattle({
+        active: true,
+        stage: selectedStage,
+        playerHP: victory ? 70 : 0,
+        enemyHP: victory ? 0 : 85,
+        turn: 2,
+        log: [
+          `${character.name} (Power: ${playerPower}) vs Enemies (Power: ${enemyTotalPower})`,
+          victory ? `${character.name} overwhelms the enemies!` : "The enemies proved too strong!"
+        ],
+      });
+
+      setTimeout(() => {
+        setBattle({ active: false, stage: null, playerHP: 100, enemyHP: 100, turn: 1, log: [] });
+        setSelectedStage(null);
+        setSelectedTowerCharacter(null);
+      }, 4000);
+    }, 3000);
   };
 
   if (battle.active && battle.stage) {
@@ -431,23 +528,41 @@ const Battle = () => {
                 battle.turn === 1 ? "translate-x-[-200%] opacity-0" : "translate-x-0 opacity-100"
               }`}>
                 <div className="text-center mb-3">
-                  <h3 className="text-lg font-bold text-primary mb-2">Your Team</h3>
+                  <h3 className="text-lg font-bold text-primary mb-2">
+                    {battle.stage?.isTower ? "Your Hero" : "Your Team"}
+                  </h3>
                   {battle.turn === 1 && (
-                    <p className="text-sm text-muted-foreground">{playerTeam.length} Heroes</p>
+                    <p className="text-sm text-muted-foreground">
+                      {battle.stage?.isTower && selectedTowerCharacter 
+                        ? selectedTowerCharacter.name
+                        : `${playerTeam.length} Heroes`}
+                    </p>
                   )}
                   {battle.turn > 1 && (
                     <>
                       <div className="mb-2 flex items-center justify-center gap-2">
                         <Zap className="w-6 h-6 text-amber-500" />
                         <span className="text-3xl font-bold animate-pulse">
-                          {playerTeam.reduce((sum, char) => sum + char.power, 0)}
+                          {battle.stage?.isTower && selectedTowerCharacter
+                            ? selectedTowerCharacter.power
+                            : playerTeam.reduce((sum, char) => sum + char.power, 0)}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground">Total Power</p>
                     </>
                   )}
                 </div>
-                {playerTeam.length > 0 && (
+                {battle.stage?.isTower && selectedTowerCharacter ? (
+                  <div className="flex justify-center">
+                    <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-primary/50">
+                      <img 
+                        src={selectedTowerCharacter.image} 
+                        alt={selectedTowerCharacter.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                ) : playerTeam.length > 0 && (
                   <BattleFormation 
                     team={playerTeam.map(char => convertToBattleCharacter(char))} 
                     isPlayer={true}
@@ -537,6 +652,18 @@ const Battle = () => {
         <OfflineRewardsModal
           rewards={offlineRewards}
           onClaim={handleClaimOfflineRewards}
+        />
+      )}
+      
+      {showTowerCharacterSelect && (
+        <TowerCharacterSelect
+          open={showTowerCharacterSelect}
+          onClose={() => {
+            setShowTowerCharacterSelect(false);
+            setSelectedStage(null);
+          }}
+          characters={inventory.ownedCards}
+          onSelect={startTowerBattle}
         />
       )}
       

@@ -62,19 +62,19 @@ export const usePlayerInventory = () => {
     return getDefaultInventory();
   });
 
-  // Save to localStorage and sync with database whenever inventory changes
+  // Auto-save to localStorage and database on every inventory change
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory));
     
-    // Also sync to database if authenticated
-    const syncToDb = async () => {
+    // Debounced auto-save to database
+    const timeoutId = setTimeout(async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         await saveToDatabase(user.id);
       }
-    };
+    }, 500); // Save 500ms after last change
     
-    syncToDb();
+    return () => clearTimeout(timeoutId);
   }, [inventory]);
 
   // Load from database on mount if authenticated
