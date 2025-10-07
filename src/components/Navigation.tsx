@@ -1,6 +1,6 @@
 import { SaveProgressButton } from "./SaveProgressButton";
 import { Link, useLocation } from "react-router-dom";
-import { Swords, Users, Sparkles, BookOpen, Shield, Trophy, Calendar, Award, Menu, LogOut, User, ShoppingCart } from "lucide-react";
+import { Swords, Users, Sparkles, BookOpen, Shield, Trophy, Calendar, Award, Menu, LogOut, User, ShoppingCart, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AIGuideChat from "./AIGuideChat";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,6 +27,7 @@ const Navigation = () => {
     { to: "/events", label: "Events", icon: Calendar },
     { to: "/leaderboard", label: "Ranks", icon: Award },
     { to: "/shop", label: "Shop", icon: ShoppingCart },
+    { to: "/equipment-gacha", label: "Equipment", icon: Package },
   ];
 
   return (

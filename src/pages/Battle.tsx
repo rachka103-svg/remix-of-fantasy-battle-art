@@ -594,7 +594,7 @@ const Battle = () => {
     setShowTurnBasedBattle(true);
   };
 
-  const handleTowerVictory = () => {
+  const handleTowerVictory = async () => {
     if (!selectedStage || !selectedTowerCharacter) return;
     
     const floorNumber = selectedStage.id - 1000;
@@ -608,6 +608,9 @@ const Battle = () => {
       addExpToCard(selectedTowerCharacter.instanceId, selectedStage.rewards.exp);
     }
     
+    // Equipment drops for tower
+    const equipmentDrops = calculateEquipmentDrops(floorNumber, "tower");
+    
     // Mark floor as cleared
     setTowerFloors(prev => 
       prev.map(f => 
@@ -617,13 +620,28 @@ const Battle = () => {
       )
     );
     
+    // Save tower progress to cloud
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase
+        .from("player_stats")
+        .upsert({
+          user_id: user.id,
+          tower_floor: floorNumber,
+        });
+    }
+    
     // Add materials
     addMaterials({
       "Enhancement Stones": Math.floor(Math.random() * 5 + 2),
       "Gold Coins": Math.floor(Math.random() * 300 + 200),
     });
     
-    toast.success(`⭐ Floor ${floorNumber} Cleared! +${selectedStage.rewards.gems} gems, +${selectedStage.rewards.exp} EXP!`);
+    let successMsg = `⭐ Floor ${floorNumber} Cleared! +${selectedStage.rewards.gems} gems, +${selectedStage.rewards.exp} EXP!`;
+    if (equipmentDrops.length > 0) {
+      successMsg += ` 🎁 ${formatEquipmentDrops(equipmentDrops)}`;
+    }
+    toast.success(successMsg);
     
     setShowTurnBasedBattle(false);
     setSelectedStage(null);

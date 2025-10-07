@@ -208,6 +208,7 @@ export type Database = {
           total_battles: number | null
           total_gems: number | null
           total_power: number | null
+          tower_floor: number | null
           updated_at: string | null
           user_id: string
         }
@@ -224,6 +225,7 @@ export type Database = {
           total_battles?: number | null
           total_gems?: number | null
           total_power?: number | null
+          tower_floor?: number | null
           updated_at?: string | null
           user_id: string
         }
@@ -240,6 +242,7 @@ export type Database = {
           total_battles?: number | null
           total_gems?: number | null
           total_power?: number | null
+          tower_floor?: number | null
           updated_at?: string | null
           user_id?: string
         }
