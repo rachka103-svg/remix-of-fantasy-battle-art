@@ -1,16 +1,1 @@
-project_id = "rsdwssmiazgwbqzikwcg"
-
-[functions.create-checkout]
-verify_jwt = true
-
-[functions.generate-campaign]
-verify_jwt = true
-
-[functions.player-guide]
-verify_jwt = true
-
-[functions.generate-events]
-verify_jwt = true
-
-[functions.ai-asset-editor]
-verify_jwt = true
+project_id = "igmkfmejwaqnxehzzwmt"
