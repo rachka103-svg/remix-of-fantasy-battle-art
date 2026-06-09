@@ -6,7 +6,7 @@ import { useGame } from "@/context/GameContext";
 import { NinjaCard } from "@/components/NinjaCard";
 import { RARITY, ELEMENT, portraitUrl } from "@/lib/styles";
 import api, { formatApiErrorDetail } from "@/lib/api";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export default function Roster() {
   const { user, setUser } = useAuth();
@@ -52,6 +52,8 @@ export default function Roster() {
         <DialogContent className="max-w-lg panel border-white/10 p-0 overflow-hidden" data-testid="ninja-detail-dialog">
           {sel && selTpl && (
             <div>
+              <DialogTitle className="sr-only">{selTpl.name} details</DialogTitle>
+              <DialogDescription className="sr-only">Stats and jutsu for {selTpl.name}</DialogDescription>
               <div className="relative h-56">
                 <img src={portraitUrl(selTpl.id)} alt={selTpl.name} className="w-full h-full object-cover object-top" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B14] via-transparent to-transparent" />
