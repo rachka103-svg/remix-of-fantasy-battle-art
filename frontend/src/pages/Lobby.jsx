@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Scroll, Users, Swords, Sparkles, Trophy, Coins, Zap, ChevronRight } from "lucide-react";
+import { Scroll, Users, Swords, Sparkles, Trophy, Coins, Zap, ChevronRight, Castle, LayoutGrid } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
 import { RARITY, ELEMENT } from "@/lib/styles";
@@ -19,8 +19,10 @@ export default function Lobby() {
 
   const tiles = [
     { to: "/campaign", label: "Campaign", desc: `${clearedCount}/${stages.length} stages cleared`, icon: Scroll, color: "#FF5722", testid: "tile-campaign" },
+    { to: "/spire", label: "Spire", desc: `Floor ${user?.spire_floor || 0} reached`, icon: Castle, color: "#D500F9", testid: "tile-spire" },
     { to: "/team", label: "Squad", desc: "Arrange your battle team", icon: Swords, color: "#00E5FF", testid: "tile-team" },
     { to: "/roster", label: "Roster", desc: `${user?.ninjas?.length || 0} ninja collected`, icon: Users, color: "#D500F9", testid: "tile-roster" },
+    { to: "/gallery", label: "Gallery", desc: "View all heroes", icon: LayoutGrid, color: "#00E676", testid: "tile-gallery" },
     { to: "/summon", label: "Summon", desc: "Recruit new shinobi", icon: Sparkles, color: "#FFCA28", testid: "tile-summon" },
   ];
 

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Heart, Zap, Coins, Trophy, Skull, ArrowRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
-import { buildCombatant, buildOrder, rollDamage } from "@/lib/battle";
+import { buildCombatant, buildOrder, rollDamage, spireEnemies } from "@/lib/battle";
 import { ELEMENT, RARITY } from "@/lib/styles";
 import api from "@/lib/api";
 
@@ -12,12 +12,25 @@ let _uid = 0;
 const nextUid = () => `c${_uid++}`;
 
 export default function Battle() {
-  const { stageId } = useParams();
+  const { mode = "campaign", id } = useParams();
   const navigate = useNavigate();
   const { user, setUser } = useAuth();
-  const { catalogById, advantage, stages, items } = useGame();
+  const { catalogById, advantage, stages, items, trials, catalog } = useGame();
 
-  const stage = stages.find((s) => s.id === stageId);
+  // Resolve the battle definition from the route mode.
+  const floor = mode === "spire" ? parseInt(id, 10) : null;
+  const stage = mode === "campaign" ? stages.find((s) => s.id === id) : null;
+  const trial = mode === "trial" ? trials.find((t) => t.id === id) : null;
+  const enemiesDef =
+    mode === "spire" ? (catalog.length ? spireEnemies(floor, catalog) : [])
+    : mode === "trial" ? (trial?.enemies || [])
+    : (stage?.enemies || []);
+  const title =
+    mode === "spire" ? `SPIRE · FLOOR ${floor}`
+    : mode === "trial" ? (trial?.name || "TRIAL")
+    : (stage?.name || "BATTLE");
+  const ready = mode === "spire" ? !!floor && catalog.length > 0 : mode === "trial" ? !!trial : !!stage;
+  const backTo = mode === "campaign" ? "/campaign" : "/spire";
 
   const [combs, setCombsState] = useState([]);
   const [activeUid, setActiveUid] = useState(null);
@@ -39,12 +52,12 @@ export default function Battle() {
 
   // ---------- init ----------
   useEffect(() => {
-    if (!stage || !user || Object.keys(catalogById).length === 0) return;
+    if (!ready || !user || Object.keys(catalogById).length === 0) return;
     const allies = (user.team || [])
       .map((tid) => user.ninjas.find((n) => n.instance_id === tid))
       .filter(Boolean)
       .map((inst) => buildCombatant(nextUid(), "ally", catalogById[inst.template_id], inst.level, inst.ascension || 0, inst.instance_id));
-    const enemies = stage.enemies.map((e) => buildCombatant(nextUid(), "enemy", catalogById[e.template_id], e.level));
+    const enemies = enemiesDef.map((e) => buildCombatant(nextUid(), "enemy", catalogById[e.template_id], e.level));
     const all = [...allies, ...enemies];
     setCombs(all);
     orderRef.current = buildOrder(all);
@@ -53,7 +66,7 @@ export default function Battle() {
     const t = setTimeout(() => beginTurnAt(0, all, buildOrder(all)), 1600);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, catalogById]);
+  }, [mode, id, catalogById]);
 
   const aliveSide = (arr, side) => arr.some((c) => c.side === side && c.alive);
 
@@ -187,12 +200,14 @@ export default function Battle() {
       const allyCombs = combRef.current.filter((c) => c.side === "ally");
       const participants = allyCombs.map((c) => c.instanceId).filter(Boolean);
       const survivors = allyCombs.filter((c) => c.alive).map((c) => c.instanceId).filter(Boolean);
-      api.post("/game/battle/complete", {
-        stage_id: stageId,
-        result: phase === "win" ? "win" : "lose",
-        participants,
-        survivors,
-      })
+      const result = phase === "win" ? "win" : "lose";
+      const reqs = {
+        campaign: ["/game/battle/complete", { stage_id: id, result, participants, survivors }],
+        spire: ["/game/spire/complete", { floor, result, participants, survivors }],
+        trial: ["/game/trial/complete", { trial_id: id, result, participants, survivors }],
+      };
+      const [url, body] = reqs[mode] || reqs.campaign;
+      api.post(url, body)
         .then(({ data }) => {
           if (data.profile) setUser(data.profile);
           setResultData(data);
@@ -222,7 +237,7 @@ export default function Battle() {
     applyAction(actor, targeting, target.uid);
   };
 
-  if (!stage) return <div className="p-10 text-center text-slate-400">Stage not found.</div>;
+  if (!ready) return <div className="p-10 text-center text-slate-400">Battle not found.</div>;
 
   const allies = combs.filter((c) => c.side === "ally");
   const enemies = combs.filter((c) => c.side === "enemy");
@@ -236,9 +251,12 @@ export default function Battle() {
 
       {/* top bar: round + log */}
       <div className="absolute top-0 left-0 right-0 z-20 glass border-b border-white/10 px-4 py-2 flex items-center justify-between">
-        <button onClick={() => navigate("/campaign")} data-testid="battle-exit" className="text-slate-400 hover:text-white text-sm">← Retreat</button>
-        <span className="font-display text-2xl tracking-widest text-chakra">ROUND {round}</span>
-        <span className="text-xs text-slate-400 truncate max-w-[40%] text-right">{log[0]}</span>
+        <button onClick={() => navigate(backTo)} data-testid="battle-exit" className="text-slate-400 hover:text-white text-sm">← Retreat</button>
+        <div className="text-center">
+          <div className="font-display text-xl tracking-widest text-white leading-none truncate max-w-[60vw]">{title}</div>
+          <div className="text-[11px] text-chakra">ROUND {round}</div>
+        </div>
+        <span className="text-xs text-slate-400 truncate max-w-[28%] text-right">{log[0]}</span>
       </div>
 
       {/* battlefield */}
@@ -348,15 +366,28 @@ export default function Battle() {
                   )}
                 </div>
               )}
+              {phase === "win" && mode === "spire" && resultData?.advancing && (
+                <p className="text-amber-300 font-semibold mt-2" data-testid="spire-advance">▲ Floor {floor} cleared — new height reached!</p>
+              )}
               {phase === "lose" && <p className="text-slate-400 mt-3">Your squad was wiped out. Train harder and try again.</p>}
               <div className="flex gap-2 mt-6">
-                <button onClick={() => navigate("/campaign")} data-testid="result-campaign-btn" className="flex-1 py-3 rounded-lg font-display text-lg tracking-wide bg-white/10 text-white hover:bg-white/20 transition-colors">
-                  CAMPAIGN
+                <button onClick={() => navigate(backTo)} data-testid="result-back-btn" className="flex-1 py-3 rounded-lg font-display text-lg tracking-wide bg-white/10 text-white hover:bg-white/20 transition-colors">
+                  {mode === "campaign" ? "CAMPAIGN" : "BACK"}
                 </button>
                 {phase === "win" ? (
-                  <button onClick={() => navigate("/")} data-testid="result-lobby-btn" className="flex-1 py-3 rounded-lg font-display text-lg tracking-wide bg-chakra text-[#05050A] hover:bg-cyan-300 transition-colors flex items-center justify-center gap-1">
-                    LOBBY <ArrowRight className="w-4 h-4" />
-                  </button>
+                  mode === "spire" ? (
+                    <button onClick={() => window.location.assign(`/battle/spire/${floor + 1}`)} data-testid="result-next-floor-btn" className="flex-1 py-3 rounded-lg font-display text-lg tracking-wide bg-chakra text-[#05050A] hover:bg-cyan-300 transition-colors flex items-center justify-center gap-1">
+                      NEXT FLOOR <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : mode === "trial" ? (
+                    <button onClick={() => window.location.reload()} data-testid="result-again-btn" className="flex-1 py-3 rounded-lg font-display text-lg tracking-wide bg-chakra text-[#05050A] hover:bg-cyan-300 transition-colors">
+                      FARM AGAIN
+                    </button>
+                  ) : (
+                    <button onClick={() => navigate("/")} data-testid="result-lobby-btn" className="flex-1 py-3 rounded-lg font-display text-lg tracking-wide bg-chakra text-[#05050A] hover:bg-cyan-300 transition-colors flex items-center justify-center gap-1">
+                      LOBBY <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )
                 ) : (
                   <button onClick={() => window.location.reload()} data-testid="result-retry-btn" className="flex-1 py-3 rounded-lg font-display text-lg tracking-wide bg-fox text-white hover:bg-orange-600 transition-colors">
                     RETRY

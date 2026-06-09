@@ -1,8 +1,9 @@
-"""Backend pytest suite for Shinobi Clash API (iteration 2).
+"""Backend pytest suite for Shinobi Clash API (iteration 3).
 
-Covers: auth, catalog/stages (38 chars + items), profile (level_cap/asc/inventory),
-battle rewards (hero_exp, items), summon (ryo+ticket), use-exp items, ascension,
-leaderboard.
+Covers: auth, catalog/stages (38 chars + items + trials), profile (level_cap/asc/
+inventory/spire_floor), battle rewards (hero_exp, items), summon (ryo+ticket),
+use-exp items, ascension, spire (advance/farm/non-sequential/lose), trial
+(win/lose/invalid), leaderboard.
 """
 import os
 import uuid
@@ -80,6 +81,10 @@ class TestCatalog:
                   "ascension_crystal", "summon_ticket"):
             assert k in data["items"]
         assert data["summon_cost"] == 300
+        # Trials array (new iteration 3)
+        assert "trials" in data
+        trial_ids = {t["id"] for t in data["trials"]}
+        assert {"t_scroll", "t_crystal", "t_gold"}.issubset(trial_ids)
         # Heroes have LR rarity
         rarities = {n["rarity"] for n in data["ninjas"]}
         assert "LR" in rarities
@@ -205,6 +210,8 @@ class TestSummon:
         assert d["profile"]["inventory"].get("summon_ticket", 0) == tickets - 1
 
     def test_summon_ticket_fails_without_tickets(self, new_user_session):
+        # consume the 1 starter welcome ticket first, then expect failure
+        new_user_session.post(f"{API}/game/summon", json={"currency": "ticket"})
         r = new_user_session.post(f"{API}/game/summon", json={"currency": "ticket"})
         assert r.status_code == 400
 
@@ -249,9 +256,9 @@ class TestUseExp:
     def test_use_exp_insufficient_count(self, new_user_session):
         prof = new_user_session.get(f"{API}/game/profile").json()
         inst = prof["ninjas"][0]
-        # new user has no exp_tome_minor
+        # new user has 5 exp_tome_minor — ask for far more than they own
         r = new_user_session.post(f"{API}/game/hero/use-exp",
-                                   json={"instance_id": inst["instance_id"], "item_id": "exp_tome_minor", "qty": 1})
+                                   json={"instance_id": inst["instance_id"], "item_id": "exp_tome_minor", "qty": 999})
         assert r.status_code == 400
 
 
@@ -298,6 +305,102 @@ class TestRemovedEndpoint:
         r = admin_session.post(f"{API}/game/levelup", json={"instance_id": "x"})
         # Should be 404 (no route) — previous endpoint removed
         assert r.status_code in (404, 405)
+
+
+# --------------------------- Spire ---------------------------
+class TestSpire:
+    def test_profile_has_spire_floor(self, new_user_session):
+        p = new_user_session.get(f"{API}/game/profile").json()
+        assert "spire_floor" in p
+        assert isinstance(p["spire_floor"], int)
+        assert p["spire_floor"] == 0
+
+    def test_spire_win_floor1_advances(self, new_user_session):
+        p = new_user_session.get(f"{API}/game/profile").json()
+        team = p["team"]
+        body = {"floor": 1, "result": "win", "participants": team, "survivors": team}
+        r = new_user_session.post(f"{API}/game/spire/complete", json=body)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["advancing"] is True
+        assert d["floor"] == 1
+        rw = d["rewards"]
+        assert rw["advancing"] is True
+        assert rw["ryo"] > 0
+        assert isinstance(rw["items"], dict)
+        assert isinstance(rw["hero_exp"], list) and len(rw["hero_exp"]) == len(team)
+        assert d["profile"]["spire_floor"] == 1
+
+    def test_spire_replay_same_floor_does_not_advance(self, new_user_session):
+        team = new_user_session.get(f"{API}/game/profile").json()["team"]
+        # First win → advance to floor 1
+        new_user_session.post(f"{API}/game/spire/complete",
+                              json={"floor": 1, "result": "win", "participants": team, "survivors": team})
+        # Replay floor 1
+        r = new_user_session.post(f"{API}/game/spire/complete",
+                                  json={"floor": 1, "result": "win", "participants": team, "survivors": team})
+        d = r.json()
+        assert d["advancing"] is False
+        assert d["rewards"]["advancing"] is False
+        # Reduced rewards: spire_rewards floor=1 advancing=True → ryo 155, non-advancing → round(155*0.4)=62
+        assert d["rewards"]["ryo"] == 62
+        assert d["profile"]["spire_floor"] == 1
+
+    def test_spire_skip_floor_not_allowed(self, new_user_session):
+        team = new_user_session.get(f"{API}/game/profile").json()["team"]
+        # Try floor 5 when spire_floor=0
+        r = new_user_session.post(f"{API}/game/spire/complete",
+                                  json={"floor": 5, "result": "win", "participants": team, "survivors": team})
+        assert r.status_code == 200
+        d = r.json()
+        assert d["advancing"] is False
+        assert d["rewards"]["advancing"] is False
+        assert d["profile"]["spire_floor"] == 0  # unchanged
+
+    def test_spire_lose_returns_null_rewards(self, new_user_session):
+        team = new_user_session.get(f"{API}/game/profile").json()["team"]
+        r = new_user_session.post(f"{API}/game/spire/complete",
+                                  json={"floor": 1, "result": "lose", "participants": team, "survivors": []})
+        assert r.status_code == 200
+        d = r.json()
+        assert d["rewards"] is None
+        assert d["result"] == "lose"
+
+
+# --------------------------- Trials ---------------------------
+class TestTrials:
+    def test_trial_crystal_win_grants_rewards_and_inventory(self, new_user_session):
+        before = new_user_session.get(f"{API}/game/profile").json()
+        before_crystals = before["inventory"].get("ascension_crystal", 0)
+        before_ryo = before["ryo"]
+        team = before["team"]
+        r = new_user_session.post(f"{API}/game/trial/complete",
+                                  json={"trial_id": "t_crystal", "result": "win",
+                                        "participants": team, "survivors": team})
+        assert r.status_code == 200, r.text
+        d = r.json()
+        rw = d["rewards"]
+        assert rw["items"].get("ascension_crystal") == 3
+        assert rw["ryo"] == 140
+        assert isinstance(rw["hero_exp"], list) and len(rw["hero_exp"]) == len(team)
+        prof = d["profile"]
+        assert prof["inventory"].get("ascension_crystal", 0) == before_crystals + 3
+        assert prof["ryo"] == before_ryo + 140
+
+    def test_trial_invalid_id_404(self, new_user_session):
+        r = new_user_session.post(f"{API}/game/trial/complete",
+                                  json={"trial_id": "bogus_trial", "result": "win",
+                                        "participants": [], "survivors": []})
+        assert r.status_code == 404
+
+    def test_trial_lose_returns_null_rewards(self, new_user_session):
+        r = new_user_session.post(f"{API}/game/trial/complete",
+                                  json={"trial_id": "t_scroll", "result": "lose",
+                                        "participants": [], "survivors": []})
+        assert r.status_code == 200
+        d = r.json()
+        assert d["rewards"] is None
+        assert d["result"] == "lose"
 
 
 # --------------------------- Leaderboard ---------------------------

@@ -58,7 +58,7 @@ export default function Campaign() {
 
                   {unlocked ? (
                     <button
-                      onClick={() => navigate(`/battle/${stage.id}`)}
+                      onClick={() => navigate(`/battle/campaign/${stage.id}`)}
                       data-testid={`battle-btn-${stage.id}`}
                       className="flex items-center gap-2 px-5 py-2.5 rounded-lg font-display text-lg tracking-wide bg-fox text-white hover:bg-orange-600 transition-colors shrink-0"
                     >

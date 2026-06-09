@@ -1,11 +1,13 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Swords, Users, Scroll, Trophy, Sparkles, LogOut, Coins, Home } from "lucide-react";
+import { Swords, Users, Scroll, Trophy, Sparkles, LogOut, Coins, Home, Castle, LayoutGrid } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 const NAV = [
   { to: "/", label: "Lobby", icon: Home, testid: "nav-lobby" },
   { to: "/campaign", label: "Campaign", icon: Scroll, testid: "nav-campaign" },
+  { to: "/spire", label: "Spire", icon: Castle, testid: "nav-spire" },
   { to: "/roster", label: "Roster", icon: Users, testid: "nav-roster" },
+  { to: "/gallery", label: "Gallery", icon: LayoutGrid, testid: "nav-gallery" },
   { to: "/team", label: "Team", icon: Swords, testid: "nav-team" },
   { to: "/summon", label: "Summon", icon: Sparkles, testid: "nav-summon" },
   { to: "/leaderboard", label: "Ranks", icon: Trophy, testid: "nav-leaderboard" },

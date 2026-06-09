@@ -128,6 +128,20 @@ class AscendIn(BaseModel):
     instance_id: str
 
 
+class SpireCompleteIn(BaseModel):
+    floor: int
+    result: str
+    participants: List[str] = []
+    survivors: List[str] = []
+
+
+class TrialCompleteIn(BaseModel):
+    trial_id: str
+    result: str
+    participants: List[str] = []
+    survivors: List[str] = []
+
+
 # ---------------------------------------------------------------------------
 # Game profile helpers
 # ---------------------------------------------------------------------------
@@ -169,6 +183,7 @@ def public_user(user: dict) -> dict:
         "inventory": user.get("inventory", {}),
         "team": user.get("team", []),
         "cleared_stages": user.get("cleared_stages", []),
+        "spire_floor": user.get("spire_floor", 0),
         "wins": user.get("wins", 0),
         "losses": user.get("losses", 0),
         "team_power": team_power,
@@ -199,6 +214,22 @@ def grant_hero_exp(inst: dict, amount: int) -> int:
         # clamp stored exp so the bar reads full at cap
         inst["exp"] = min(inst["exp"], gd.hero_exp_to_next(inst["level"]))
     return gained
+
+
+def distribute_hero_exp(user: dict, participants: list, survivors: list, base: int) -> list:
+    """Grant battle EXP to each participant (survivors get more). Returns per-hero log."""
+    ninjas = user.get("ninjas", [])
+    surv = set(survivors)
+    out = []
+    for iid in participants:
+        inst = next((n for n in ninjas if n["instance_id"] == iid), None)
+        if not inst:
+            continue
+        gain = round(base * (1.6 if iid in surv else 0.8))
+        levels = grant_hero_exp(inst, gain)
+        t = gd.CATALOG_BY_ID.get(inst["template_id"], {})
+        out.append({"instance_id": iid, "name": t.get("name", "?"), "exp": gain, "levels": levels, "level": inst["level"]})
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -281,7 +312,7 @@ async def me(user: dict = Depends(get_current_user)):
 @api_router.get("/game/catalog")
 async def catalog():
     return {"ninjas": gd.NINJA_CATALOG, "element_advantage": gd.ELEMENT_ADVANTAGE,
-            "items": gd.ITEMS, "summon_cost": gd.SUMMON_COST}
+            "items": gd.ITEMS, "summon_cost": gd.SUMMON_COST, "trials": gd.TRIALS}
 
 
 @api_router.get("/game/stages")
@@ -439,6 +470,48 @@ async def ascend_hero(body: AscendIn, user: dict = Depends(get_current_user)):
     user["inventory"] = inventory
     await db.users.update_one({"_id": user["_id"]}, {"$set": {"ninjas": user["ninjas"], "inventory": inventory, "ryo": user["ryo"]}})
     return public_user(user)
+
+
+@api_router.post("/game/spire/complete")
+async def spire_complete(body: SpireCompleteIn, user: dict = Depends(get_current_user)):
+    floor = body.floor
+    if floor < 1:
+        raise HTTPException(status_code=400, detail="Invalid floor")
+    current = user.get("spire_floor", 0)
+    if body.result != "win":
+        return {"profile": public_user(user), "rewards": None, "result": "lose", "floor": floor}
+    advancing = floor == current + 1
+    r = gd.spire_rewards(floor, advancing)
+    user["ryo"] = user.get("ryo", 0) + r["ryo"]
+    hero_exp = distribute_hero_exp(user, body.participants or list(user.get("team", [])), body.survivors, r["hero_exp_base"])
+    inventory = user.get("inventory", {})
+    for iid, qty in r["items"].items():
+        inventory[iid] = inventory.get(iid, 0) + qty
+    user["inventory"] = inventory
+    if advancing:
+        user["spire_floor"] = floor
+    await db.users.update_one({"_id": user["_id"]}, {"$set": {
+        "ryo": user["ryo"], "ninjas": user["ninjas"], "inventory": inventory, "spire_floor": user.get("spire_floor", current)}})
+    rewards = {"ryo": r["ryo"], "items": r["items"], "hero_exp": hero_exp, "boss": r["boss"], "advancing": advancing}
+    return {"profile": public_user(user), "rewards": rewards, "result": "win", "floor": floor, "advancing": advancing}
+
+
+@api_router.post("/game/trial/complete")
+async def trial_complete(body: TrialCompleteIn, user: dict = Depends(get_current_user)):
+    trial = gd.TRIALS_BY_ID.get(body.trial_id)
+    if not trial:
+        raise HTTPException(status_code=404, detail="Trial not found")
+    if body.result != "win":
+        return {"profile": public_user(user), "rewards": None, "result": "lose"}
+    rw = trial["rewards"]
+    user["ryo"] = user.get("ryo", 0) + rw.get("ryo", 0)
+    hero_exp = distribute_hero_exp(user, body.participants or list(user.get("team", [])), body.survivors, rw.get("hero_exp", 40))
+    inventory = user.get("inventory", {})
+    for iid, qty in rw.get("items", {}).items():
+        inventory[iid] = inventory.get(iid, 0) + qty
+    user["inventory"] = inventory
+    await db.users.update_one({"_id": user["_id"]}, {"$set": {"ryo": user["ryo"], "ninjas": user["ninjas"], "inventory": inventory}})
+    return {"profile": public_user(user), "rewards": {"ryo": rw.get("ryo", 0), "items": rw.get("items", {}), "hero_exp": hero_exp}, "result": "win"}
 
 
 @api_router.get("/game/leaderboard")

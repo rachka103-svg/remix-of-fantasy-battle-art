@@ -435,3 +435,44 @@ def ascension_cost(rarity: str, ascension: int) -> dict:
     """Cost to go from `ascension` -> ascension + 1."""
     ri = RARITY_ORDER[rarity]
     return {"ascension_crystal": 5 + ascension * 5 + ri * 3, "ryo": 500 + ascension * 400 + ri * 300}
+
+
+# ---------------------------------------------------------------------------
+# Endless Spire (ascending tower) — scales forever, farmable on replay.
+# ---------------------------------------------------------------------------
+def spire_rewards(floor: int, advancing: bool) -> dict:
+    boss = floor % 5 == 0
+    ryo = 120 + floor * 35
+    hero_exp = 40 + floor * 12
+    if advancing:
+        if boss:
+            items = {"ascension_crystal": 2, "summon_ticket": 1, "exp_tome_greater": 1}
+        else:
+            items = {"exp_tome_minor": 2}
+            if floor % 3 == 0:
+                items["exp_tome_greater"] = 1
+    else:  # replay / farming -> reduced, no premium materials
+        ryo = round(ryo * 0.4)
+        hero_exp = round(hero_exp * 0.4)
+        items = {"exp_tome_minor": 1}
+    return {"ryo": ryo, "hero_exp_base": hero_exp, "items": items, "boss": boss}
+
+
+# ---------------------------------------------------------------------------
+# Trial dungeons — repeatable farming for specific materials.
+# ---------------------------------------------------------------------------
+TRIALS = [
+    {"id": "t_scroll", "name": "Scroll Sanctum", "desc": "Farm EXP Tomes to train your heroes.",
+     "material": "exp_tome_greater", "icon": "book-open", "color": "#29B6F6",
+     "enemies": [{"template_id": "frost", "level": 10}, {"template_id": "ember", "level": 10}],
+     "rewards": {"ryo": 120, "hero_exp": 60, "items": {"exp_tome_minor": 3, "exp_tome_greater": 1}}},
+    {"id": "t_crystal", "name": "Crystal Cavern", "desc": "Mine Ascension Crystals to break level caps.",
+     "material": "ascension_crystal", "icon": "gem", "color": "#00E5FF",
+     "enemies": [{"template_id": "terra", "level": 12}, {"template_id": "boulder", "level": 12}],
+     "rewards": {"ryo": 140, "hero_exp": 60, "items": {"ascension_crystal": 3}}},
+    {"id": "t_gold", "name": "Gold Vault", "desc": "Raid the vault for a big Ryo payout.",
+     "material": "ryo", "icon": "coins", "color": "#FFCA28",
+     "enemies": [{"template_id": "spark", "level": 11}, {"template_id": "zephyr", "level": 11}, {"template_id": "raijin", "level": 11}],
+     "rewards": {"ryo": 600, "hero_exp": 50, "items": {}}},
+]
+TRIALS_BY_ID = {t["id"]: t for t in TRIALS}

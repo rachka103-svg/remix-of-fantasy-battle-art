@@ -13,6 +13,8 @@ import TeamBuilder from "@/pages/TeamBuilder";
 import Summon from "@/pages/Summon";
 import Leaderboard from "@/pages/Leaderboard";
 import Battle from "@/pages/Battle";
+import Spire from "@/pages/Spire";
+import Gallery from "@/pages/Gallery";
 
 const LoadingScreen = () => (
   <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#05050A]" data-testid="loading-screen">
@@ -51,11 +53,13 @@ function AppRoutes() {
       <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
       <Route path="/" element={<Protected><Lobby /></Protected>} />
       <Route path="/campaign" element={<Protected><Campaign /></Protected>} />
+      <Route path="/spire" element={<Protected><Spire /></Protected>} />
+      <Route path="/gallery" element={<Protected><Gallery /></Protected>} />
       <Route path="/roster" element={<Protected><Roster /></Protected>} />
       <Route path="/team" element={<Protected><TeamBuilder /></Protected>} />
       <Route path="/summon" element={<Protected><Summon /></Protected>} />
       <Route path="/leaderboard" element={<Protected><Leaderboard /></Protected>} />
-      <Route path="/battle/:stageId" element={<Protected bare><Battle /></Protected>} />
+      <Route path="/battle/:mode/:id" element={<Protected bare><Battle /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
