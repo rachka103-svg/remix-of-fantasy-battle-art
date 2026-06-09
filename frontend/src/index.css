@@ -131,3 +131,26 @@ body {
 
 .hp-bar-fill { transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 .ck-bar-fill { transition: width 0.35s ease; }
+
+/* ---------- Rarity glow ---------- */
+@keyframes rarityPulse {
+    0%, 100% { box-shadow: 0 0 10px var(--glow), 0 0 22px var(--glow); }
+    50% { box-shadow: 0 0 18px var(--glow), 0 0 42px var(--glow); }
+}
+.rarity-pulse { animation: rarityPulse 2s ease-in-out infinite; }
+
+@keyframes spinSlow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spinSlow 6s linear infinite; }
+
+@keyframes shineSweep {
+    0% { transform: translateX(-120%) skewX(-20deg); }
+    60%, 100% { transform: translateX(220%) skewX(-20deg); }
+}
+.shine-sweep::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 35%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    animation: shineSweep 3.2s ease-in-out infinite;
+}

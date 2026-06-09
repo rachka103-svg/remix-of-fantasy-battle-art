@@ -5,6 +5,13 @@ export const NinjaCard = ({ ninja, onClick, selected, disabled, badge, testid })
   // ninja: a catalog template OR an owned instance merged with template fields
   const rarity = RARITY[ninja.rarity] || RARITY.R;
   const element = ELEMENT[ninja.element] || {};
+  const tier = { R: 0, SR: 1, SSR: 2, UR: 3, LR: 4 }[ninja.rarity] ?? 0;
+  const elite = tier >= 3; // UR / LR pulse
+  const frameStyle = selected
+    ? { border: `2px solid ${rarity.color}` }
+    : elite
+      ? { border: `2px solid ${rarity.color}`, "--glow": `${rarity.color}77` }
+      : { border: `1.5px solid ${rarity.color}`, boxShadow: `0 0 ${5 + tier * 4}px ${rarity.color}${tier >= 2 ? "99" : "55"}, inset 0 0 14px ${rarity.color}1f` };
   return (
     <motion.button
       type="button"
@@ -13,10 +20,10 @@ export const NinjaCard = ({ ninja, onClick, selected, disabled, badge, testid })
       onClick={onClick}
       disabled={disabled}
       data-testid={testid}
-      className={`relative text-left rounded-md overflow-hidden group panel transition-all ${
-        selected ? "ring-2 ring-cyan-400 glow-cyan" : ""
+      className={`relative text-left rounded-lg overflow-hidden group transition-all bg-[#0B0B14] ${
+        selected ? "ring-2 ring-cyan-400 glow-cyan" : elite ? "rarity-pulse" : ""
       } ${disabled ? "opacity-50 grayscale" : ""}`}
-      style={{ borderBottom: `3px solid ${rarity.color}` }}
+      style={frameStyle}
     >
       <div className="aspect-[3/4] overflow-hidden bg-black/40 relative">
         <img
@@ -27,8 +34,8 @@ export const NinjaCard = ({ ninja, onClick, selected, disabled, badge, testid })
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
         <span
-          className="absolute top-1.5 left-1.5 font-display text-sm px-1.5 leading-tight rounded"
-          style={{ background: rarity.color, color: "#05050A" }}
+          className="absolute top-1.5 left-1.5 font-display text-sm px-1.5 leading-tight rounded shadow"
+          style={{ background: rarity.color, color: "#05050A", boxShadow: `0 0 10px ${rarity.color}aa` }}
         >
           {rarity.label}
         </span>

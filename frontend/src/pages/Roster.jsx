@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Heart, Sword, Shield, Wind, Star, ChevronsUp, Gem, ScrollText, BookOpen, Ticket, Coins, Sparkles } from "lucide-react";
+import { Loader2, Heart, Sword, Shield, Wind, Star, ChevronsUp, Gem, ScrollText, BookOpen, Ticket, Coins, Sparkles, Zap } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
 import { NinjaCard } from "@/components/NinjaCard";
+import { RarityBadge } from "@/components/RarityBadge";
 import { RARITY, ELEMENT } from "@/lib/styles";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -85,30 +86,56 @@ export default function Roster() {
       </div>
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="max-w-lg panel border-white/10 p-0 overflow-hidden max-h-[92vh] overflow-y-auto" data-testid="ninja-detail-dialog">
+        <DialogContent
+          className="max-w-md p-0 overflow-hidden max-h-[92vh] overflow-y-auto bg-[#0B0B14] border-0"
+          style={sel ? { border: `1px solid ${RARITY[selTpl.rarity].color}66`, boxShadow: `0 0 50px ${RARITY[selTpl.rarity].color}40` } : undefined}
+          data-testid="ninja-detail-dialog"
+        >
           {sel && selTpl && (
             <div>
               <DialogTitle className="sr-only">{selTpl.name} details</DialogTitle>
               <DialogDescription className="sr-only">Stats, jutsu and leveling for {selTpl.name}</DialogDescription>
-              <div className="relative h-56">
+
+              {/* ---------- Hero showcase ---------- */}
+              <div className="relative h-[440px]">
                 <img src={selTpl.portrait} alt={selTpl.name} className="w-full h-full object-cover object-top" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B14] via-transparent to-transparent" />
-                <div className="absolute bottom-3 left-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-display px-2 rounded text-[#05050A]" style={{ background: RARITY[selTpl.rarity].color }}>{selTpl.rarity}</span>
-                    <span className="text-sm px-2 py-0.5 rounded" style={{ background: `${ELEMENT[selTpl.element].color}22`, color: ELEMENT[selTpl.element].color }}>{selTpl.element}</span>
-                    <span className="text-xs text-slate-400">{selTpl.role}</span>
-                  </div>
-                  <h2 className="font-display text-4xl tracking-wide text-white leading-none">{selTpl.name}</h2>
-                  <p className="text-xs text-chakra italic">{selTpl.title}</p>
+                {/* element-tinted top glow */}
+                <div className="absolute inset-x-0 top-0 h-28 pointer-events-none" style={{ background: `linear-gradient(to bottom, ${ELEMENT[selTpl.element].color}40, transparent)` }} />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B14] via-[#0B0B14]/10 to-transparent pointer-events-none" />
+
+                {/* glowing rarity badge — top right (sits below the dialog close button) */}
+                <div className="absolute top-12 right-3 z-10">
+                  <RarityBadge rarity={selTpl.rarity} size="lg" />
                 </div>
-                <div className="absolute top-3 right-4 text-right">
-                  <span className="font-display text-2xl text-white glow-text-cyan">Lv. {sel.level}<span className="text-slate-500 text-base">/{sel.level_cap}</span></span>
-                  <div className="flex justify-end gap-0.5 mt-1" data-testid="ascension-stars">
+
+                {/* level + ascension — top left */}
+                <div className="absolute top-3 left-4 z-10">
+                  <div className="font-display text-4xl text-white glow-text-cyan leading-none">
+                    Lv.{sel.level}<span className="text-slate-400 text-xl">/{sel.level_cap}</span>
+                  </div>
+                  <div className="flex gap-0.5 mt-1.5" data-testid="ascension-stars">
                     {Array.from({ length: sel.ascension_max }).map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5" style={{ color: i < sel.ascension ? "#FFCA28" : "#475569", fill: i < sel.ascension ? "#FFCA28" : "transparent" }} />
+                      <Star key={i} className="w-4 h-4" style={{
+                        color: i < sel.ascension ? "#FFCA28" : "#475569",
+                        fill: i < sel.ascension ? "#FFCA28" : "transparent",
+                        filter: i < sel.ascension ? "drop-shadow(0 0 4px #FFCA28)" : "none",
+                      }} />
                     ))}
                   </div>
+                </div>
+
+                {/* name block — bottom */}
+                <div className="absolute bottom-4 left-5 right-5 z-10">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-xs font-bold px-2 py-1 rounded-md" style={{
+                      background: `${ELEMENT[selTpl.element].color}22`, color: ELEMENT[selTpl.element].color,
+                      border: `1px solid ${ELEMENT[selTpl.element].color}66`, boxShadow: `0 0 12px ${ELEMENT[selTpl.element].color}55`,
+                    }}>{selTpl.element}</span>
+                    <span className="text-xs font-semibold px-2 py-1 rounded-md bg-white/10 text-slate-200">{selTpl.role}</span>
+                    <span className="text-xs font-bold flex items-center gap-1 ml-auto text-amber-300"><Zap className="w-3.5 h-3.5" />{sel.power}</span>
+                  </div>
+                  <h2 className="font-display text-5xl tracking-wide text-white leading-none" style={{ textShadow: "0 2px 18px rgba(0,0,0,0.8)" }}>{selTpl.name}</h2>
+                  <p className="text-sm text-chakra italic mt-1">{selTpl.title}</p>
                 </div>
               </div>
 
