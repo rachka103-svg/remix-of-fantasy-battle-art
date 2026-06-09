@@ -1,13 +1,14 @@
 // Client-side turn-based combat helpers (mirrors backend stat formulas).
 
-export function computeStats(template, level) {
+export function computeStats(template, level, ascension = 0) {
   const b = template.base_stats;
-  const g = 1 + 0.12 * (level - 1);
+  const gl = 1 + 0.09 * (level - 1);
+  const ga = 1 + 0.12 * ascension;
   return {
-    hp: Math.round(b.hp * g),
-    atk: Math.round(b.atk * g),
-    def: Math.round(b.def * (1 + 0.1 * (level - 1))),
-    spd: Math.round(b.spd * (1 + 0.03 * (level - 1))),
+    hp: Math.round(b.hp * gl * ga),
+    atk: Math.round(b.atk * gl * ga),
+    def: Math.round(b.def * (1 + 0.08 * (level - 1)) * ga),
+    spd: Math.round(b.spd * (1 + 0.025 * (level - 1)) * (1 + 0.05 * ascension)),
     chakra: b.chakra,
   };
 }
@@ -29,17 +30,20 @@ export function rollDamage(actor, target, jutsu, advantage) {
   return { dmg, crit, mult };
 }
 
-export function buildCombatant(uid, side, template, level) {
-  const s = computeStats(template, level);
+export function buildCombatant(uid, side, template, level, ascension = 0, instanceId = null) {
+  const s = computeStats(template, level, ascension);
   return {
     uid,
+    instanceId,
     side,
     templateId: template.id,
+    portrait: template.portrait,
     name: template.name,
     element: template.element,
     rarity: template.rarity,
     role: template.role,
     level,
+    ascension,
     maxHp: s.hp,
     hp: s.hp,
     maxChakra: s.chakra,

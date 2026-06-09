@@ -5,7 +5,7 @@ import { Heart, Zap, Coins, Trophy, Skull, ArrowRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
 import { buildCombatant, buildOrder, rollDamage } from "@/lib/battle";
-import { ELEMENT, RARITY, portraitUrl } from "@/lib/styles";
+import { ELEMENT, RARITY } from "@/lib/styles";
 import api from "@/lib/api";
 
 let _uid = 0;
@@ -15,7 +15,7 @@ export default function Battle() {
   const { stageId } = useParams();
   const navigate = useNavigate();
   const { user, setUser } = useAuth();
-  const { catalogById, advantage, stages } = useGame();
+  const { catalogById, advantage, stages, items } = useGame();
 
   const stage = stages.find((s) => s.id === stageId);
 
@@ -43,7 +43,7 @@ export default function Battle() {
     const allies = (user.team || [])
       .map((tid) => user.ninjas.find((n) => n.instance_id === tid))
       .filter(Boolean)
-      .map((inst) => buildCombatant(nextUid(), "ally", catalogById[inst.template_id], inst.level));
+      .map((inst) => buildCombatant(nextUid(), "ally", catalogById[inst.template_id], inst.level, inst.ascension || 0, inst.instance_id));
     const enemies = stage.enemies.map((e) => buildCombatant(nextUid(), "enemy", catalogById[e.template_id], e.level));
     const all = [...allies, ...enemies];
     setCombs(all);
@@ -184,7 +184,15 @@ export default function Battle() {
   useEffect(() => {
     if ((phase === "win" || phase === "lose") && !reportedRef.current) {
       reportedRef.current = true;
-      api.post("/game/battle/complete", { stage_id: stageId, result: phase === "win" ? "win" : "lose" })
+      const allyCombs = combRef.current.filter((c) => c.side === "ally");
+      const participants = allyCombs.map((c) => c.instanceId).filter(Boolean);
+      const survivors = allyCombs.filter((c) => c.alive).map((c) => c.instanceId).filter(Boolean);
+      api.post("/game/battle/complete", {
+        stage_id: stageId,
+        result: phase === "win" ? "win" : "lose",
+        participants,
+        survivors,
+      })
         .then(({ data }) => {
           if (data.profile) setUser(data.profile);
           setResultData(data);
@@ -260,7 +268,7 @@ export default function Battle() {
           {phase === "select" && activeActor && (
             <div data-testid="command-panel">
               <div className="flex items-center gap-2 mb-3">
-                <img src={portraitUrl(activeActor.templateId)} alt="" className="w-9 h-9 rounded object-cover object-top active-turn" />
+                <img src={activeActor.portrait} alt="" className="w-9 h-9 rounded object-cover object-top active-turn" />
                 <span className="font-display text-2xl text-white tracking-wide">{activeActor.name}</span>
                 <span className="text-xs text-chakra ml-auto">{targeting ? "▶ Select a target" : "Choose a jutsu"}</span>
               </div>
@@ -316,7 +324,25 @@ export default function Battle() {
               {resultData?.rewards && phase === "win" && (
                 <div className="mt-4 space-y-1 text-slate-300">
                   <p className="flex items-center justify-center gap-2"><Coins className="w-4 h-4 text-amber-400" /> +{resultData.rewards.ryo} Ryo</p>
-                  <p className="flex items-center justify-center gap-2"><Zap className="w-4 h-4 text-chakra" /> +{resultData.rewards.exp} EXP</p>
+                  <p className="flex items-center justify-center gap-2"><Zap className="w-4 h-4 text-chakra" /> +{resultData.rewards.exp} Account EXP</p>
+                  {resultData.rewards.hero_exp?.length > 0 && (
+                    <div className="text-xs text-slate-400 pt-1" data-testid="reward-hero-exp">
+                      {resultData.rewards.hero_exp.map((h) => (
+                        <span key={h.instance_id} className="inline-block mx-1">
+                          {h.name.split(" ")[0]} +{h.exp}xp{h.levels > 0 && <span className="text-emerald-400"> (+{h.levels}Lv)</span>}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {resultData.rewards.items && Object.keys(resultData.rewards.items).length > 0 && (
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-2" data-testid="reward-items">
+                      {Object.entries(resultData.rewards.items).map(([iid, qty]) => (
+                        <span key={iid} className="text-xs px-2 py-1 rounded bg-white/10 text-white">
+                          {items[iid]?.name || iid} ×{qty}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {resultData.rewards.ninja && (
                     <p className="text-jutsu font-semibold mt-2" data-testid="reward-ninja">★ New ally recruited: {resultData.rewards.ninja.name}!</p>
                   )}
@@ -369,7 +395,7 @@ function Fighter({ c, active, shake, floaters, highlight, onClick, flip }) {
         } ${!c.alive ? "grayscale opacity-40" : ""} ${active ? "active-turn" : ""}`}
         style={{ borderColor: active ? "#00E5FF" : highlight ? "#FF5722" : `${RARITY[c.rarity]?.color}66` }}
       >
-        <img src={portraitUrl(c.templateId)} alt={c.name} className={`w-full h-full object-cover object-top ${flip ? "scale-x-[-1]" : ""}`} />
+        <img src={c.portrait} alt={c.name} className={`w-full h-full object-cover object-top ${flip ? "scale-x-[-1]" : ""}`} />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         {!c.alive && <Skull className="absolute inset-0 m-auto w-8 h-8 text-white/70" />}
         <span className="absolute top-0.5 right-0.5 text-[9px] font-display text-white bg-black/50 px-1 rounded">Lv{c.level}</span>

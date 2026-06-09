@@ -11,7 +11,9 @@ ELEMENT_ADVANTAGE = {
     "Light": "Dark",
 }
 
-RARITY_TIERS = {"R": 1, "SR": 2, "SSR": 3, "UR": 4}
+RARITY_TIERS = {"R": 1, "SR": 2, "SSR": 3, "UR": 4, "LR": 5}
+RARITY_ORDER = {"R": 0, "SR": 1, "SSR": 2, "UR": 3, "LR": 4}
+ASCENSION_MAX = {"R": 2, "SR": 3, "SSR": 4, "UR": 5, "LR": 6}
 
 # ---------------------------------------------------------------------------
 # Ninja catalog. All characters are original/fictional to avoid copyright.
@@ -200,12 +202,108 @@ NINJA_CATALOG = [
     },
 ]
 
+# ---------------------------------------------------------------------------
+# Legendary Heroes — adapted from world mythology, redesigned as anime-styled
+# fighters and merged into the playable roster.
+# ---------------------------------------------------------------------------
+RARITY_BASE = {
+    "R":   {"hp": 800,  "atk": 115, "def": 60,  "spd": 95,  "chakra": 100},
+    "SR":  {"hp": 980,  "atk": 150, "def": 78,  "spd": 105, "chakra": 110},
+    "SSR": {"hp": 1080, "atk": 188, "def": 85,  "spd": 125, "chakra": 120},
+    "UR":  {"hp": 1180, "atk": 215, "def": 92,  "spd": 140, "chakra": 130},
+    "LR":  {"hp": 1320, "atk": 245, "def": 105, "spd": 150, "chakra": 150},
+}
+ROLE_MOD = {
+    "Attacker": {"hp": 1.0,  "atk": 1.0,  "def": 1.0,  "spd": 1.0,  "chakra": 1.0},
+    "Tank":     {"hp": 1.45, "atk": 0.72, "def": 1.4,  "spd": 0.7,  "chakra": 1.0},
+    "Support":  {"hp": 1.1,  "atk": 0.85, "def": 1.05, "spd": 1.0,  "chakra": 1.25},
+    "Assassin": {"hp": 0.88, "atk": 1.15, "def": 0.82, "spd": 1.25, "chakra": 1.1},
+}
+
+
+def _hero_stats(rarity, role):
+    b = RARITY_BASE[rarity]
+    m = ROLE_MOD[role]
+    return {k: int(b[k] * m[k]) for k in b}
+
+
+def _hero_jutsus(hid, name, element, rarity, role):
+    ri = RARITY_ORDER[rarity]
+    first = name.split(" ")[0]
+    el = element.lower()
+    if role == "Support":
+        return [
+            {"id": f"{hid}_b", "name": f"{element} Bolt", "type": "attack", "power": 95, "chakra_cost": 0, "chakra_gain": 30, "element": element, "description": f"A bolt of {el} energy. Builds chakra."},
+            {"id": f"{hid}_heal", "name": "Divine Blessing", "type": "heal", "power": 200 + ri * 38, "chakra_cost": 55 + ri * 2, "chakra_gain": 0, "element": element, "description": "Restores a large amount of an ally's HP."},
+            {"id": f"{hid}_aoe", "name": f"{element} Radiance", "type": "aoe", "power": 125 + ri * 16, "chakra_cost": 70 + ri * 3, "chakra_gain": 0, "element": element, "description": f"Unleashes {el} energy on all enemies."},
+        ]
+    if role == "Tank":
+        return [
+            {"id": f"{hid}_b", "name": f"{element} Smash", "type": "attack", "power": 95, "chakra_cost": 0, "chakra_gain": 28, "element": element, "description": "A heavy blow. Builds chakra."},
+            {"id": f"{hid}_sig", "name": f"{first}'s Wrath", "type": "attack", "power": 160 + ri * 18, "chakra_cost": 45 + ri * 2, "chakra_gain": 0, "element": element, "description": f"A crushing {el} strike on one foe."},
+            {"id": f"{hid}_guard", "name": "Aegis Ward", "type": "shield", "power": 0, "chakra_cost": 50 + ri * 2, "chakra_gain": 0, "element": element, "description": "Grants a powerful damage shield to an ally."},
+        ]
+    if role == "Assassin":
+        return [
+            {"id": f"{hid}_b", "name": f"{element} Slash", "type": "attack", "power": 110, "chakra_cost": 0, "chakra_gain": 32, "element": element, "description": "A quick strike. Builds chakra."},
+            {"id": f"{hid}_sig", "name": f"{first}'s Execution", "type": "attack", "power": 200 + ri * 24, "chakra_cost": 50 + ri * 2, "chakra_gain": 0, "element": element, "description": f"A merciless {el} blow to one enemy."},
+            {"id": f"{hid}_aoe", "name": f"{element} Eclipse", "type": "aoe", "power": 155 + ri * 14, "chakra_cost": 80 + ri * 2, "chakra_gain": 0, "element": element, "description": f"{element} energy ravages all foes."},
+        ]
+    return [
+        {"id": f"{hid}_b", "name": f"{element} Strike", "type": "attack", "power": 100, "chakra_cost": 0, "chakra_gain": 25, "element": element, "description": "An elemental strike. Builds chakra."},
+        {"id": f"{hid}_sig", "name": f"{first}'s Onslaught", "type": "attack", "power": 180 + ri * 22, "chakra_cost": 40 + ri * 3, "chakra_gain": 0, "element": element, "description": f"A devastating {el} blow on one enemy."},
+        {"id": f"{hid}_aoe", "name": f"{element} Cataclysm", "type": "aoe", "power": 130 + ri * 16, "chakra_cost": 70 + ri * 4, "chakra_gain": 0, "element": element, "description": f"Erupts with {el} energy hitting all enemies."},
+    ]
+
+
+_HERO_DEFS = [
+    # id, name, title, element, rarity, role, lore
+    ("ember_scout", "Ember Scout", "Flame Seeker", "Fire", "R", "Attacker", "A young fire adept hardened by surviving a volcanic eruption."),
+    ("saltide", "Saltide", "Shore Warden", "Water", "R", "Attacker", "A coastal guard who learned to read the currents and tides."),
+    ("stoneback", "Stoneback", "Rock Tortoise", "Earth", "R", "Tank", "An ancient tortoise whose shell petrified into living rock armor."),
+    ("dust_wisp", "Dust Wisp", "Desert Wanderer", "Wind", "R", "Attacker", "A being of condensed desert wind who guides lost travelers."),
+    ("glow_sentinel", "Glow Sentinel", "Lantern Knight", "Light", "R", "Support", "A devoted knight whose enchanted lantern banishes darkness."),
+    ("shade_walker", "Shade Walker", "Dusk Wanderer", "Dark", "R", "Assassin", "A wanderer who treads the boundary between light and shadow."),
+    ("prometheus", "Prometheus", "The Fire Bringer", "Fire", "SR", "Attacker", "Titan who stole fire from the gods to gift it to humanity."),
+    ("poseidon", "Poseidon", "Sea Lord", "Water", "SR", "Attacker", "God of the seas whose trident splits coastlines with a flick."),
+    ("gaia", "Gaia", "World Mother", "Earth", "SR", "Tank", "Primordial goddess whose very body is the earth itself."),
+    ("thor", "Thor", "Thunder God", "Wind", "SR", "Attacker", "God of thunder whose hammer calls lightning from clear skies."),
+    ("apollo", "Apollo", "Sun Archer", "Light", "SR", "Support", "God of sun and prophecy whose light both mends and strikes."),
+    ("anubis", "Anubis", "Soul Judge", "Dark", "SR", "Assassin", "God of death who weighs souls against the feather of truth."),
+    ("hermes", "Hermes", "Swift Messenger", "Wind", "SR", "Assassin", "Messenger of the gods, fast enough to outrun the wind."),
+    ("pele", "Pele", "Volcano Goddess", "Fire", "SSR", "Attacker", "Goddess of volcanoes who shapes islands from molten rock."),
+    ("tiamat", "Tiamat", "Primordial Sea Dragon", "Water", "SSR", "Attacker", "Dragon goddess of the salt sea from whom the world was made."),
+    ("osiris", "Osiris", "Resurrection King", "Earth", "SSR", "Tank", "God of the afterlife who taught humanity to farm the land."),
+    ("zeus", "Zeus", "Sky Father", "Wind", "SSR", "Attacker", "King of the gods who hurls lightning from Mount Olympus."),
+    ("athena", "Athena", "War Sage", "Light", "SSR", "Support", "Goddess of wisdom and strategy, born armored from Zeus."),
+    ("hades", "Hades", "Death Lord", "Dark", "SSR", "Assassin", "God of the underworld who rules the dead with cold justice."),
+    ("quetzalcoatl", "Quetzalcoatl", "Feathered Serpent", "Wind", "SSR", "Attacker", "God of wind and knowledge who gifted humanity the calendar."),
+    ("amaterasu", "Amaterasu", "Sun Goddess", "Light", "UR", "Support", "Supreme goddess who rules the heavens with radiant light."),
+    ("loki", "Loki", "Trickster Unbound", "Dark", "UR", "Assassin", "The trickster whose chains will shatter at Ragnarok."),
+    ("hephaestus", "Hephaestus", "Divine Artificer", "Fire", "UR", "Attacker", "Greatest smith of the gods, whose forge never cools."),
+    ("leviathan", "Leviathan", "Serpent of the Abyss", "Water", "UR", "Tank", "The great sea monster no weapon of man can pierce."),
+    ("brahma", "Brahma", "Creator of Worlds", "Light", "LR", "Support", "The creator god who shaped the universe from nothing."),
+    ("apep", "Apep", "Chaos Serpent", "Dark", "LR", "Assassin", "The eternal chaos serpent who devours the sun each night."),
+]
+
+for _hid, _name, _title, _el, _rar, _role, _lore in _HERO_DEFS:
+    NINJA_CATALOG.append({
+        "id": _hid, "name": _name, "title": _title, "element": _el, "rarity": _rar,
+        "role": _role, "lore": _lore, "base_stats": _hero_stats(_rar, _role),
+        "jutsus": _hero_jutsus(_hid, _name, _el, _rar, _role),
+    })
+
+# Portrait paths: original ninjas live in /ninjas, imported heroes in /heroes.
+_NINJA_IDS = {"blaze", "ripple", "zephyr", "boulder", "spark", "ember", "frost", "terra", "gale", "raijin", "shade", "lumina"}
+for _n in NINJA_CATALOG:
+    _n["portrait"] = f"/ninjas/{_n['id']}.png" if _n["id"] in _NINJA_IDS else f"/heroes/{_n['id']}.png"
+
 CATALOG_BY_ID = {n["id"]: n for n in NINJA_CATALOG}
 
 STARTER_NINJAS = ["blaze", "ripple", "zephyr"]
 
-# Weighted summon pool.
-SUMMON_WEIGHTS = {"R": 60, "SR": 28, "SSR": 10, "UR": 2}
+# Weighted summon pool (per rarity). Lower rarity = higher chance.
+SUMMON_WEIGHTS = {"R": 1000, "SR": 320, "SSR": 95, "UR": 20, "LR": 3}
 SUMMON_COST = 300
 
 # ---------------------------------------------------------------------------
@@ -256,27 +354,84 @@ STAGES_BY_ID = {s["id"]: s for s in STAGES}
 # ---------------------------------------------------------------------------
 # Combat / progression helpers
 # ---------------------------------------------------------------------------
-def compute_stats(template_id: str, level: int) -> dict:
+import random as _random
+
+
+# ---------------------------------------------------------------------------
+# Items, drops & progression
+# ---------------------------------------------------------------------------
+ITEMS = {
+    "exp_tome_minor":    {"id": "exp_tome_minor", "name": "Minor EXP Tome", "type": "exp", "value": 250, "icon": "scroll", "color": "#9E9E9E", "desc": "Grants 250 EXP to a single hero."},
+    "exp_tome_greater":  {"id": "exp_tome_greater", "name": "Greater EXP Tome", "type": "exp", "value": 1200, "icon": "scroll-text", "color": "#29B6F6", "desc": "Grants 1,200 EXP to a single hero."},
+    "exp_tome_ancient":  {"id": "exp_tome_ancient", "name": "Ancient EXP Tome", "type": "exp", "value": 6000, "icon": "book-open", "color": "#AB47BC", "desc": "Grants 6,000 EXP to a single hero."},
+    "ascension_crystal": {"id": "ascension_crystal", "name": "Ascension Crystal", "type": "material", "value": 0, "icon": "gem", "color": "#00E5FF", "desc": "Spent to ascend a hero beyond its level cap."},
+    "summon_ticket":     {"id": "summon_ticket", "name": "Summon Ticket", "type": "ticket", "value": 0, "icon": "ticket", "color": "#FFCA28", "desc": "Summons a hero for free, no Ryo required."},
+}
+
+# (item_id, qty, weight) — rolled on each battle win.
+DROP_TABLE = [
+    ("exp_tome_minor", 2, 50),
+    ("exp_tome_greater", 1, 22),
+    ("ascension_crystal", 1, 16),
+    ("summon_ticket", 1, 8),
+    ("exp_tome_ancient", 1, 4),
+]
+
+
+def roll_drops(chapter: int, first_clear: bool) -> dict:
+    drops = {}
+    rolls = 1 + (1 if chapter >= 3 else 0) + (1 if first_clear else 0)
+    pool = []
+    for iid, qty, w in DROP_TABLE:
+        pool.extend([(iid, qty)] * w)
+    for _ in range(rolls):
+        iid, qty = _random.choice(pool)
+        drops[iid] = drops.get(iid, 0) + qty
+    return drops
+
+
+# ---------------------------------------------------------------------------
+# Combat / progression helpers
+# ---------------------------------------------------------------------------
+def level_cap(rarity: str, ascension: int) -> int:
+    """Base cap of 20, +10 per ascension star."""
+    return 20 + ascension * 10
+
+
+def max_level(rarity: str) -> int:
+    return level_cap(rarity, ASCENSION_MAX[rarity])
+
+
+def compute_stats(template_id: str, level: int, ascension: int = 0) -> dict:
     t = CATALOG_BY_ID[template_id]
-    g = 1 + 0.12 * (level - 1)
     b = t["base_stats"]
+    gl = 1 + 0.09 * (level - 1)
+    ga = 1 + 0.12 * ascension
     return {
-        "hp": round(b["hp"] * g),
-        "atk": round(b["atk"] * g),
-        "def": round(b["def"] * (1 + 0.10 * (level - 1))),
-        "spd": round(b["spd"] * (1 + 0.03 * (level - 1))),
+        "hp": round(b["hp"] * gl * ga),
+        "atk": round(b["atk"] * gl * ga),
+        "def": round(b["def"] * (1 + 0.08 * (level - 1)) * ga),
+        "spd": round(b["spd"] * (1 + 0.025 * (level - 1)) * (1 + 0.05 * ascension)),
         "chakra": b["chakra"],
     }
 
 
-def ninja_power(template_id: str, level: int) -> int:
-    s = compute_stats(template_id, level)
+def ninja_power(template_id: str, level: int, ascension: int = 0) -> int:
+    s = compute_stats(template_id, level, ascension)
     return round(s["hp"] * 0.4 + s["atk"] * 2.2 + s["def"] * 1.6 + s["spd"] * 1.2 + s["chakra"] * 1.0)
 
 
 def exp_to_next(level: int) -> int:
+    """Player account level curve."""
     return 80 + (level - 1) * 60
 
 
-def levelup_cost(level: int) -> int:
-    return level * 120
+def hero_exp_to_next(level: int) -> int:
+    """Per-hero level curve — grows steadily so high levels feel earned."""
+    return round(100 + (level - 1) * 90 + (level ** 2) * 4)
+
+
+def ascension_cost(rarity: str, ascension: int) -> dict:
+    """Cost to go from `ascension` -> ascension + 1."""
+    ri = RARITY_ORDER[rarity]
+    return {"ascension_crystal": 5 + ascension * 5 + ri * 3, "ryo": 500 + ascension * 400 + ri * 300}

@@ -3,6 +3,7 @@ export const RARITY = {
   SR: { label: "SR", color: "#29B6F6", name: "Rare" },
   SSR: { label: "SSR", color: "#AB47BC", name: "Epic" },
   UR: { label: "UR", color: "#FFCA28", name: "Legendary" },
+  LR: { label: "LR", color: "#FF2D78", name: "Mythic" },
 };
 
 export const ELEMENT = {
@@ -16,3 +17,12 @@ export const ELEMENT = {
 };
 
 export const portraitUrl = (id) => `/ninjas/${id}.png`;
+
+// Lucide icon name per inventory item (resolved in components).
+export const ITEM_ICON = {
+  exp_tome_minor: "ScrollText",
+  exp_tome_greater: "ScrollText",
+  exp_tome_ancient: "BookOpen",
+  ascension_crystal: "Gem",
+  summon_ticket: "Ticket",
+};

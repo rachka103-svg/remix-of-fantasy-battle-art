@@ -8,6 +8,8 @@ export function GameProvider({ children }) {
   const [catalogById, setCatalogById] = useState({});
   const [advantage, setAdvantage] = useState({});
   const [stages, setStages] = useState([]);
+  const [items, setItems] = useState({});
+  const [summonCost, setSummonCost] = useState(300);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -16,6 +18,8 @@ export function GameProvider({ children }) {
         const [c, s] = await Promise.all([api.get("/game/catalog"), api.get("/game/stages")]);
         setCatalog(c.data.ninjas);
         setAdvantage(c.data.element_advantage);
+        setItems(c.data.items || {});
+        setSummonCost(c.data.summon_cost || 300);
         const map = {};
         c.data.ninjas.forEach((n) => { map[n.id] = n; });
         setCatalogById(map);
@@ -27,7 +31,7 @@ export function GameProvider({ children }) {
   }, []);
 
   return (
-    <GameContext.Provider value={{ catalog, catalogById, advantage, stages, loading }}>
+    <GameContext.Provider value={{ catalog, catalogById, advantage, stages, items, summonCost, loading }}>
       {children}
     </GameContext.Provider>
   );

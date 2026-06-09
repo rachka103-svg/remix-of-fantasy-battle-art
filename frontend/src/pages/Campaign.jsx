@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Lock, Play, Star, Coins } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
-import { portraitUrl, RARITY } from "@/lib/styles";
+import { RARITY } from "@/lib/styles";
 
 export default function Campaign() {
   const { user } = useAuth();
@@ -48,7 +48,7 @@ export default function Campaign() {
                     <div className="flex items-center gap-2">
                       {stage.enemies.map((e, i) => (
                         <div key={i} className="relative w-9 h-9 rounded overflow-hidden border" style={{ borderColor: RARITY[catalogById[e.template_id]?.rarity || "R"].color }}>
-                          <img src={portraitUrl(e.template_id)} alt="" className="w-full h-full object-cover object-top" />
+                          <img src={catalogById[e.template_id]?.portrait} alt="" className="w-full h-full object-cover object-top" />
                           <span className="absolute bottom-0 right-0 text-[8px] bg-black/70 px-0.5 text-white">{e.level}</span>
                         </div>
                       ))}

@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Scroll, Users, Swords, Sparkles, Trophy, Coins, Zap, ChevronRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
-import { portraitUrl, RARITY, ELEMENT } from "@/lib/styles";
+import { RARITY, ELEMENT } from "@/lib/styles";
 
 export default function Lobby() {
   const { user } = useAuth();
@@ -34,7 +34,7 @@ export default function Lobby() {
           data-testid="leader-hero"
         >
           {leaderTpl && (
-            <img src={portraitUrl(leaderTpl.id)} alt={leaderTpl.name} className="absolute inset-0 w-full h-full object-cover object-top" />
+            <img src={leaderTpl.portrait} alt={leaderTpl.name} className="absolute inset-0 w-full h-full object-cover object-top" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#05050A] via-[#05050A]/30 to-transparent" />
           <div className="relative z-10 p-6">

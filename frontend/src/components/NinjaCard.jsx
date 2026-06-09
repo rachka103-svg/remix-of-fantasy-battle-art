@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { RARITY, ELEMENT, portraitUrl } from "@/lib/styles";
+import { RARITY, ELEMENT } from "@/lib/styles";
 
 export const NinjaCard = ({ ninja, onClick, selected, disabled, badge, testid }) => {
   // ninja: a catalog template OR an owned instance merged with template fields
@@ -20,7 +20,7 @@ export const NinjaCard = ({ ninja, onClick, selected, disabled, badge, testid })
     >
       <div className="aspect-[3/4] overflow-hidden bg-black/40 relative">
         <img
-          src={portraitUrl(ninja.templateId || ninja.id)}
+          src={ninja.portrait || `/ninjas/${ninja.templateId || ninja.id}.png`}
           alt={ninja.name}
           className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
           loading="lazy"

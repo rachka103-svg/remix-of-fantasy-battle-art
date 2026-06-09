@@ -1,25 +1,26 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Coins, Loader2 } from "lucide-react";
+import { Sparkles, Coins, Loader2, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { useGame } from "@/context/GameContext";
 import api, { formatApiErrorDetail } from "@/lib/api";
-import { RARITY, ELEMENT, portraitUrl } from "@/lib/styles";
-
-const COST = 300;
+import { RARITY } from "@/lib/styles";
 
 export default function Summon() {
   const { user, setUser } = useAuth();
+  const { summonCost } = useGame();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
 
-  const summon = async () => {
+  const tickets = user?.inventory?.summon_ticket || 0;
+
+  const summon = async (currency) => {
     setBusy(true);
     setResult(null);
     try {
-      const { data } = await api.post("/game/summon");
+      const { data } = await api.post("/game/summon", { currency });
       setUser(data.profile);
-      // small suspense delay
       setTimeout(() => setResult(data.summoned), 600);
     } catch (err) {
       toast.error(formatApiErrorDetail(err.response?.data?.detail) || err.message);
@@ -33,7 +34,7 @@ export default function Summon() {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 text-center" data-testid="summon-page">
       <h1 className="font-display text-6xl tracking-wide text-white">SUMMONING ALTAR</h1>
-      <p className="text-slate-400 mb-8">Spend Ryo to recruit a random shinobi. Legendary heroes await the fortunate.</p>
+      <p className="text-slate-400 mb-8">Call forth heroes & shinobi from across the legends. Rarer summons hold mythic power.</p>
 
       <div className="relative panel rounded-2xl p-10 min-h-[420px] flex flex-col items-center justify-center overflow-hidden">
         <div className="absolute inset-0 opacity-30 pointer-events-none"
@@ -55,12 +56,12 @@ export default function Summon() {
               data-testid="summon-result"
             >
               <div className="relative w-48 mx-auto rounded-xl overflow-hidden" style={{ boxShadow: `0 0 40px ${rarity.color}` }}>
-                <img src={portraitUrl(result.template_id)} alt={result.name} className="w-full aspect-[3/4] object-cover object-top" />
+                <img src={result.portrait} alt={result.name} className="w-full aspect-[3/4] object-cover object-top" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                 <span className="absolute top-2 left-2 font-display text-lg px-2 rounded text-[#05050A]" style={{ background: rarity.color }}>{result.rarity}</span>
               </div>
               <h2 className="font-display text-4xl tracking-wide text-white mt-4">{result.name}</h2>
-              <p className="text-lg font-semibold" style={{ color: rarity.color }}>{rarity.name} · {result.element}</p>
+              <p className="text-lg font-semibold" style={{ color: rarity.color }}>{rarity.name} · {result.element} · {result.role}</p>
             </motion.div>
           ) : (
             <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative z-10">
@@ -71,17 +72,29 @@ export default function Summon() {
         </AnimatePresence>
       </div>
 
-      <button
-        onClick={summon}
-        disabled={busy || (user?.ryo || 0) < COST}
-        data-testid="summon-button"
-        className="mt-6 inline-flex items-center gap-3 px-10 py-4 rounded-xl font-display text-2xl tracking-wider bg-jutsu text-white hover:bg-fuchsia-500 transition-colors disabled:opacity-50"
-      >
-        {busy ? <Loader2 className="w-6 h-6 animate-spin" /> : <Sparkles className="w-6 h-6" />}
-        SUMMON
-        <span className="flex items-center gap-1 text-xl"><Coins className="w-5 h-5" />{COST}</span>
-      </button>
-      {(user?.ryo || 0) < COST && <p className="text-xs text-fox mt-2">Not enough Ryo — win battles to earn more.</p>}
+      <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button
+          onClick={() => summon("ryo")}
+          disabled={busy || (user?.ryo || 0) < summonCost}
+          data-testid="summon-button"
+          className="inline-flex items-center gap-3 px-8 py-4 rounded-xl font-display text-2xl tracking-wider bg-jutsu text-white hover:bg-fuchsia-500 transition-colors disabled:opacity-50"
+        >
+          {busy ? <Loader2 className="w-6 h-6 animate-spin" /> : <Sparkles className="w-6 h-6" />}
+          SUMMON
+          <span className="flex items-center gap-1 text-xl"><Coins className="w-5 h-5" />{summonCost}</span>
+        </button>
+        <button
+          onClick={() => summon("ticket")}
+          disabled={busy || tickets < 1}
+          data-testid="summon-ticket-button"
+          className="inline-flex items-center gap-3 px-8 py-4 rounded-xl font-display text-2xl tracking-wider bg-amber-400 text-[#05050A] hover:bg-amber-300 transition-colors disabled:opacity-50"
+        >
+          <Ticket className="w-6 h-6" />
+          FREE SUMMON
+          <span className="text-xl">×{tickets}</span>
+        </button>
+      </div>
+      {(user?.ryo || 0) < summonCost && tickets < 1 && <p className="text-xs text-fox mt-2">Not enough Ryo or tickets — win battles to earn more.</p>}
     </div>
   );
 }
