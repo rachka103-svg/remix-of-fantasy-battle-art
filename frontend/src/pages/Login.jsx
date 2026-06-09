@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Swords, Loader2 } from "lucide-react";
+import { Swords, Loader2, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiErrorDetail } from "@/lib/api";
@@ -24,6 +24,19 @@ export default function Login() {
       } else {
         await register(form.name, form.email, form.password);
       }
+      toast.success("Welcome, shinobi!");
+      navigate("/");
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err.response?.data?.detail) || err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const quickLogin = async () => {
+    setBusy(true);
+    try {
+      await login("admin@shinobi.com", "admin123");
       toast.success("Welcome, shinobi!");
       navigate("/");
     } catch (err) {
@@ -86,6 +99,23 @@ export default function Login() {
             {mode === "login" ? "ENTER THE VILLAGE" : "BEGIN YOUR JOURNEY"}
           </button>
         </form>
+
+        <div className="flex items-center gap-3 my-4">
+          <div className="flex-1 h-px bg-white/10" />
+          <span className="text-[11px] uppercase tracking-widest text-slate-500">or</span>
+          <div className="flex-1 h-px bg-white/10" />
+        </div>
+
+        <button
+          type="button"
+          onClick={quickLogin}
+          disabled={busy}
+          data-testid="quick-login-button"
+          className="w-full py-3 rounded-lg font-display text-xl tracking-wider bg-chakra text-[#05050A] hover:bg-cyan-300 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+        >
+          {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Zap className="w-5 h-5" />}
+          QUICK PLAY — DEMO
+        </button>
 
         <p className="text-center text-xs text-slate-500 mt-4">
           Demo account — admin@shinobi.com / admin123
