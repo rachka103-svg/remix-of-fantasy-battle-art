@@ -219,6 +219,7 @@ async def register(body: RegisterIn, response: Response):
         "level": 1,
         "exp": 0,
         "ryo": 500,
+        "inventory": {"exp_tome_minor": 5, "exp_tome_greater": 1, "summon_ticket": 1},
         "ninjas": starters,
         "team": [s["instance_id"] for s in starters],
         "cleared_stages": [],
@@ -477,6 +478,7 @@ async def startup():
             "email": admin_email, "password_hash": hash_password(admin_password), "name": "Sensei",
             "role": "admin", "created_at": datetime.now(timezone.utc).isoformat(),
             "level": 1, "exp": 0, "ryo": 5000,
+            "inventory": {"exp_tome_minor": 20, "exp_tome_greater": 5, "exp_tome_ancient": 1, "ascension_crystal": 30, "summon_ticket": 5},
             "ninjas": starters, "team": [s["instance_id"] for s in starters],
             "cleared_stages": [], "wins": 0, "losses": 0,
         })
