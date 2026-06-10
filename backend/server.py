@@ -575,10 +575,13 @@ async def get_admin_user(user: dict = Depends(get_current_user)) -> dict:
 
 async def load_catalog_config():
     """Load admin-created heroes + portrait overrides from Mongo into the live catalog."""
-    cfg = await db.game_config.find_one({"_id": "catalog"})
-    custom = (cfg or {}).get("custom_heroes", [])
-    overrides = (cfg or {}).get("portrait_overrides", {})
-    gd.load_dynamic(custom, overrides)
+    try:
+        cfg = await db.game_config.find_one({"_id": "catalog"})
+        custom = (cfg or {}).get("custom_heroes", [])
+        overrides = (cfg or {}).get("portrait_overrides", {})
+        gd.load_dynamic(custom, overrides)
+    except Exception as e:
+        logger.warning("Could not load dynamic catalog config (%s); using static catalog", e)
 
 
 async def persist_catalog_config():
@@ -606,7 +609,16 @@ def _unique_id(base: str) -> str:
 def _save_portrait_png(hid: str, image_b64: str) -> str:
     if "," in image_b64 and image_b64.strip().startswith("data:"):
         image_b64 = image_b64.split(",", 1)[1]
-    data = base64.b64decode(image_b64)
+    try:
+        data = base64.b64decode(image_b64)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid image data")
+    if len(data) > 6 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Image too large (max 6MB)")
+    is_png = data[:8] == b"\x89PNG\r\n\x1a\n"
+    is_jpg = data[:3] == b"\xff\xd8\xff"
+    if not (is_png or is_jpg):
+        raise HTTPException(status_code=400, detail="Image must be a PNG or JPEG")
     (CUSTOM_DIR / f"{hid}.png").write_bytes(data)
     return f"/custom/{hid}.png?v={int(time.time())}"
 
@@ -645,7 +657,10 @@ async def _ai_hero_design(body: HeroGenerateIn) -> dict:
         data = json.loads(text)
     except Exception:
         m = re.search(r"\{.*\}", text, re.DOTALL)
-        data = json.loads(m.group(0)) if m else {}
+        try:
+            data = json.loads(m.group(0)) if m else {}
+        except Exception:
+            data = {}
 
     element = chosen_el or (data.get("element") if data.get("element") in gd.ELEMENTS else "Fire")
     rarity = chosen_rar or (data.get("rarity") if data.get("rarity") in gd.RARITIES else "SR")

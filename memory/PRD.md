@@ -27,12 +27,20 @@ Casual mobile/web gamer who enjoys anime gacha RPGs (collect heroes, build a tea
 - Screens: Login, Lobby (bento), Roster + detail/level-up, Team Builder, Campaign map, Battle (full combat HUD + result overlay), Summon altar, Leaderboard.
 - Tested: 23/23 backend pytest pass; all frontend flows incl. a full battle to VICTORY with rewards.
 
+## Implemented (2026-06-10 — Admin Panel & AI Hero Generator)
+- **Dynamic catalog**: `game_data.py` static heroes + admin-added custom heroes / portrait overrides, merged at runtime and persisted in Mongo (`db.game_config`, `_id="catalog"`), reloaded on startup.
+- **Admin API** (role=admin only): `GET /api/admin/heroes`, `POST /api/admin/hero/generate` (AI: gpt-4o-mini for stats/lore/element + Gemini Nano Banana `gemini-3.1-flash-image-preview` for portrait, via EMERGENT_LLM_KEY), `POST /api/admin/hero/save`, `POST /api/admin/hero/portrait` (upload/replace, PNG/JPEG ≤6MB), `DELETE /api/admin/hero/{id}` (custom only).
+- **Live sync**: new/edited heroes & portraits flow into Summon, Gallery, Roster, Battle via `GameContext.refreshCatalog()` — no reboot.
+- Generated/uploaded portraits saved to `/app/frontend/public/custom/<id>.png`, served at `/custom/<id>.png?v=…`.
+- **Frontend** `/admin` (AdminOnly route, gated nav link): AI Generator tab (form → draft preview → edit → save) + Manage Heroes tab (grid, portrait replace, edit/delete custom heroes).
+- Tested: 16/16 admin pytest pass (incl. 1 real AI gen), persistence-after-restart, auth gating (401/403), frontend gating confirmed.
+
 ## Backlog
-- **P1**: Arena/PvP (async), daily missions/energy system, equipment/skill upgrades, more chapters & bosses, ninja awakening/evolution.
-- **P2**: Sound/music + jutsu VFX polish, animations for entrance/turn transitions, friends/guild, multi-pull summon + pity, in-battle auto/speed toggle.
-- **Tech debt**: migrate FastAPI startup→lifespan; uniform API response wrappers; extract Battle `Fighter` into own file; leaderboard caching/index; production cookie hardening (Secure/SameSite=None).
+- **P1**: Arena/PvP (async), daily missions/energy, equipment/skill upgrades, more chapters & bosses, awakening/evolution. Admin: custom jutsu editor, summon-rate tuning, grant Ryo/items to players, campaign-stage editor.
+- **P2**: Sound/music + jutsu VFX, entrance/turn animations, friends/guild, multi-pull summon + pity, auto/speed battle toggle.
+- **Tech debt**: split `server.py` into routers (admin/game/auth); migrate FastAPI startup→lifespan; uniform API response wrappers; leaderboard caching/index; production cookie hardening.
 
 ## Next Tasks
-1. Add daily energy + missions for retention.
-2. Build Arena (PvP vs snapshot of other players' teams).
-3. Add jutsu cast VFX + battle SFX for "juice".
+1. Daily energy + missions for retention.
+2. Arena (PvP vs snapshot of other players' teams).
+3. Jutsu cast VFX + battle SFX for "juice".
