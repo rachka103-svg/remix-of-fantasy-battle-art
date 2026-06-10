@@ -191,7 +191,7 @@ class ArtGenerateIn(BaseModel):
     style: str = Field(default="anime", max_length=40)
     pose: str = Field(default="", max_length=200)
     model: str = "flash"  # "pro" | "flash"
-    count: int = 4
+    count: int = Field(default=4, ge=1, le=4)
 
 
 # ---------------------------------------------------------------------------

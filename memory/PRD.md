@@ -35,6 +35,12 @@ Casual mobile/web gamer who enjoys anime gacha RPGs (collect heroes, build a tea
 - **Frontend** `/admin` (AdminOnly route, gated nav link): AI Generator tab (form → draft preview → edit → save) + Manage Heroes tab (grid, portrait replace, edit/delete custom heroes).
 - Tested: 16/16 admin pytest pass (incl. 1 real AI gen), persistence-after-restart, auth gating (401/403), frontend gating confirmed.
 
+## Implemented (2026-06-10 — Admin Art Studio)
+- New `/admin` **Art Studio** tab: generate **4 high-quality 3:4 portrait variations** per run from name + AI/manual description + element + art style + pose, with a **selectable quality model** (Pro `gemini-3-pro-image-preview` / Fast `gemini-3.1-flash-image-preview`).
+- **Auto-describe**: `POST /api/admin/art/describe` (gpt-4o-mini) writes a vivid visual description from name/element/style/notes.
+- `POST /api/admin/art/generate` returns 4 base64 variations (parallel via asyncio.gather, partial-failure tolerant). Each is **downloadable client-side**, and any one can be applied as a hero's portrait in one click (reuses `/admin/hero/portrait`, live-synced via `refreshCatalog`).
+- Tested: 9/9 art pytest + full frontend e2e (tab, auto-describe, generate, select, download, apply, live-sync) — 100%.
+
 ## Backlog
 - **P1**: Arena/PvP (async), daily missions/energy, equipment/skill upgrades, more chapters & bosses, awakening/evolution. Admin: custom jutsu editor, summon-rate tuning, grant Ryo/items to players, campaign-stage editor.
 - **P2**: Sound/music + jutsu VFX, entrance/turn animations, friends/guild, multi-pull summon + pity, auto/speed battle toggle.
