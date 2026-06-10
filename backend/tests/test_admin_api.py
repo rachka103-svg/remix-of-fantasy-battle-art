@@ -193,8 +193,8 @@ class TestPortraitOverride:
             entry = next(n for n in cat["ninjas"] if n["id"] == target)
             assert entry["portrait"].startswith(f"/custom/{target}.png")
         finally:
-            # Cleanup: we cannot DELETE a static hero. Mark for action_item — leave note.
-            pass
+            # Cleanup: restore the hero's original art via the reset endpoint.
+            admin_client.delete(f"{BASE_URL}/api/admin/hero/{target}/portrait", timeout=15)
 
     def test_portrait_unknown_hero_404(self, admin_client):
         r = admin_client.post(f"{BASE_URL}/api/admin/hero/portrait",

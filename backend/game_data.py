@@ -527,6 +527,15 @@ def set_portrait_override(template_id, portrait):
     _rebuild_catalog()
 
 
+def clear_portrait_override(template_id):
+    """Remove a static hero's portrait override, restoring its original art."""
+    if template_id in _PORTRAIT_OVERRIDES:
+        _PORTRAIT_OVERRIDES.pop(template_id, None)
+        _rebuild_catalog()
+        return True
+    return False
+
+
 def is_custom(hid):
     return any(h["id"] == hid for h in _CUSTOM_HEROES)
 

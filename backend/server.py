@@ -696,14 +696,15 @@ async def _ai_hero_design(body: HeroGenerateIn) -> dict:
 async def _ai_hero_portrait(hid: str, name: str, element: str, role: str, lore: str) -> str:
     key = os.environ["EMERGENT_LLM_KEY"]
     chat = LlmChat(api_key=key, session_id=f"hero-art-{uuid.uuid4()}",
-                   system_message="You generate high-quality anime character portraits.")
+                   system_message="You generate high-quality, richly varied anime character portraits.")
     chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
+    var = _variation_modifiers(1)[0]
     prompt = (
         f"Anime-style vertical character portrait of an original fictional ninja warrior named {name}, "
-        f"a {element}-element {role}. {lore} Dynamic heroic pose, detailed ninja outfit with "
-        f"{element.lower()} energy effects, dramatic cinematic lighting, dark moody background, "
-        "highly detailed digital painting, head-and-shoulders to mid-body framing, 3:4 portrait aspect ratio. "
-        "No text, no watermark, no signature."
+        f"a {element}-element {role}. {lore} {var['angle']}, detailed ninja outfit with subtle "
+        f"{element.lower()} energy effects. Distinct setting: {var['bg']}. Lighting: {var['light']}. "
+        f"Color palette: {var['palette']}. Make it unique and original — avoid a generic dark gradient "
+        "backdrop. Highly detailed digital painting, 3:4 portrait aspect ratio. No text, no watermark, no signature."
     )
     _, images = await chat.send_message_multimodal_response(UserMessage(text=prompt))
     if not images:
@@ -770,11 +771,25 @@ async def admin_upload_portrait(body: PortraitUploadIn, _: dict = Depends(get_ad
     return {"hero": _hero_public(gd.CATALOG_BY_ID[body.template_id])}
 
 
+@api_router.delete("/admin/hero/{hid}/portrait")
+async def admin_reset_portrait(hid: str, _: dict = Depends(get_admin_user)):
+    if hid not in gd.CATALOG_BY_ID:
+        raise HTTPException(status_code=404, detail="Hero not found")
+    if gd.is_custom(hid):
+        raise HTTPException(status_code=400, detail="Custom heroes have no original art to restore")
+    if not gd.clear_portrait_override(hid):
+        raise HTTPException(status_code=400, detail="This hero has no overridden portrait")
+    (CUSTOM_DIR / f"{hid}.png").unlink(missing_ok=True)
+    await persist_catalog_config()
+    return {"hero": _hero_public(gd.CATALOG_BY_ID[hid])}
+
+
 @api_router.delete("/admin/hero/{hid}")
 async def admin_delete_hero(hid: str, _: dict = Depends(get_admin_user)):
     if not gd.is_custom(hid):
         raise HTTPException(status_code=400, detail="Only admin-created heroes can be deleted")
     gd.remove_custom_hero(hid)
+    (CUSTOM_DIR / f"{hid}.png").unlink(missing_ok=True)
     await persist_catalog_config()
     return {"ok": True, "deleted": hid}
 
@@ -787,21 +802,69 @@ ART_MODELS = {
     "flash": "gemini-3.1-flash-image-preview",
 }
 
+# Diverse modifier pools so each variation in a batch is visually distinct
+# (the #1 cause of "generic AI art" is reusing the same background/lighting prompt).
+ART_BACKGROUNDS = [
+    "a moonlit bamboo forest shrouded in mist",
+    "a snow-capped mountain shrine at twilight",
+    "a neon-lit ninja village rooftop at night, glowing signs in the rain",
+    "a blazing volcanic cavern with rivers of lava",
+    "a misty waterfall cliff with floating spirit lanterns",
+    "an ancient stone temple interior lit by torchlight",
+    "a cherry-blossom courtyard at dusk, petals drifting in the wind",
+    "stormy ocean cliffs under crashing waves and lightning",
+    "desert ruins beneath a blood-red sky and twin moons",
+    "a golden autumn maple grove with falling leaves",
+    "a glowing underground crystal cavern",
+    "a war-torn battlefield at dawn with drifting smoke",
+    "floating sky islands above a sea of clouds",
+    "a lantern-lit festival street bustling at night",
+    "a frozen tundra with shimmering aurora overhead",
+    "a minimalist ink-wash sumi-e void with bold brushstrokes",
+]
+ART_LIGHTING = [
+    "dramatic rim backlighting", "warm golden-hour glow", "cool moonlit silver light",
+    "high-contrast chiaroscuro shadows", "soft diffused ambient light", "vivid neon glow",
+    "fiery underlight from below", "ethereal bioluminescent glow", "flashes of stormy lightning",
+    "dappled sunlight through foliage",
+]
+ART_ANGLES = [
+    "heroic low-angle shot looking up", "dynamic three-quarter action view",
+    "intense head-and-shoulders close-up", "full-body mid-motion leaping pose",
+    "over-the-shoulder turning glance", "centered symmetrical power stance",
+    "dramatic dutch-tilt combat angle", "crouched ready-to-strike stance",
+]
+ART_PALETTES = [
+    "vibrant saturated colors", "muted earthy tones", "moody teal-and-orange contrast",
+    "soft pastel hues", "rich jewel tones", "warm amber and crimson",
+    "cold blue and violet", "stark monochrome with a single accent color",
+]
 
-def _build_art_prompt(name: str, description: str, element: Optional[str], style: str, pose: str) -> str:
+
+def _variation_modifiers(count: int) -> list:
+    """Pick distinct background/lighting/angle/palette combos for each variation."""
+    bgs = random.sample(ART_BACKGROUNDS, count)
+    lights = random.sample(ART_LIGHTING, count)
+    angles = random.sample(ART_ANGLES, count)
+    pals = random.sample(ART_PALETTES, count)
+    return [{"bg": bgs[i], "light": lights[i], "angle": angles[i], "palette": pals[i]} for i in range(count)]
+
+
+def _build_art_prompt(name: str, description: str, element: Optional[str], style: str, pose: str, var: dict) -> str:
     style = (style or "anime").strip()
-    parts = [f"{style} style character portrait of an original fictional ninja warrior named {name}."]
+    parts = [f"{style} style character art of an original fictional ninja warrior named {name}."]
     if description.strip():
         parts.append(description.strip())
     if element in gd.ELEMENTS:
-        parts.append(f"{element}-element themed, surrounded by {element.lower()} energy effects and aura.")
-    if pose.strip():
-        parts.append(pose.strip())
+        parts.append(f"{element}-element themed, with subtle {element.lower()} energy effects.")
+    parts.append(pose.strip() if pose.strip() else f"Composition: {var['angle']}.")
+    parts.append(f"Distinct setting: {var['bg']}.")
+    parts.append(f"Lighting: {var['light']}. Color palette: {var['palette']}.")
     parts.append(
-        "Dynamic heroic pose, intricately detailed costume and gear, dramatic cinematic lighting, "
-        "ultra high resolution, sharp focus, masterpiece quality, professional digital painting, "
-        "vertical 3:4 portrait composition, head-to-mid-body framing, dark atmospheric background. "
-        "No text, no watermark, no signature, no border."
+        "Make this render visually UNIQUE and original — do NOT use a generic dark gradient studio "
+        "backdrop or a repetitive composition; commit fully to the described setting and mood. "
+        "Intricately detailed costume and gear, ultra high resolution, sharp focus, masterpiece quality, "
+        "professional digital painting, vertical 3:4 portrait composition. No text, no watermark, no signature, no border."
     )
     return " ".join(parts)
 
@@ -845,17 +908,18 @@ async def admin_art_describe(body: ArtDescribeIn, _: dict = Depends(get_admin_us
 async def admin_art_generate(body: ArtGenerateIn, _: dict = Depends(get_admin_user)):
     model_id = ART_MODELS.get(body.model, ART_MODELS["flash"])
     count = max(1, min(4, body.count))
-    prompt = _build_art_prompt(body.name, body.description, body.element, body.style, body.pose)
-    results = await asyncio.gather(*[_generate_art_image(prompt, model_id) for _ in range(count)], return_exceptions=True)
+    mods = _variation_modifiers(count)
+    prompts = [_build_art_prompt(body.name, body.description, body.element, body.style, body.pose, mods[i]) for i in range(count)]
+    results = await asyncio.gather(*[_generate_art_image(prompts[i], model_id) for i in range(count)], return_exceptions=True)
     images = []
     for i, r in enumerate(results):
         if isinstance(r, str):
-            images.append({"id": i, "data_url": r})
+            images.append({"id": i, "data_url": r, "scene": mods[i]["bg"]})
         elif isinstance(r, Exception):
             logger.warning("Art generation variation failed: %s", r)
     if not images:
         raise HTTPException(status_code=502, detail="Art generation failed — please try again")
-    return {"images": images, "prompt": prompt, "model": model_id}
+    return {"images": images, "model": model_id}
 
 
 # ---------------------------------------------------------------------------

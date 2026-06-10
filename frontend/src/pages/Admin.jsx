@@ -372,6 +372,11 @@ function ArtStudio({ catalog, onApplied }) {
                   className={`relative rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${picked === img.id ? "border-chakra glow-cyan" : "border-white/10 hover:border-white/30"}`}
                   onClick={() => setPicked(img.id)}>
                   <img src={img.data_url} alt={`variation ${img.id + 1}`} className="w-full aspect-[3/4] object-cover" />
+                  {img.scene && (
+                    <span className="absolute top-2 right-2 max-w-[70%] truncate px-2 py-1 rounded bg-black/65 text-[10px] text-slate-200" data-testid={`art-scene-${img.id}`}>
+                      {img.scene}
+                    </span>
+                  )}
                   {picked === img.id && (
                     <span className="absolute top-2 left-2 w-6 h-6 rounded-full bg-chakra text-[#05050A] flex items-center justify-center"><Check className="w-4 h-4" /></span>
                   )}
@@ -487,6 +492,21 @@ function HeroManager({ hero, onChanged, onDeleted }) {
     }
   };
 
+  const resetPortrait = async () => {
+    setBusy(true);
+    try {
+      await api.delete(`/admin/hero/${hero.id}/portrait`);
+      await onChanged();
+      toast.success("Restored original art");
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err?.response?.data?.detail) || "Reset failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hasOverride = !hero.is_custom && (hero.portrait || "").includes("/custom/");
+
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
       className="rounded-xl border border-white/10 bg-[#0B0B14] overflow-hidden sticky top-24" data-testid="hero-manager">
@@ -504,6 +524,13 @@ function HeroManager({ hero, onChanged, onDeleted }) {
           className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg font-semibold bg-chakra/15 text-chakra border border-chakra/30 hover:bg-chakra/25 disabled:opacity-60 transition-all">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Replace Portrait
         </button>
+
+        {hasOverride && (
+          <button onClick={resetPortrait} disabled={busy} data-testid="reset-portrait-btn"
+            className="w-full flex items-center justify-center gap-2 py-2 rounded-lg font-semibold bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10 disabled:opacity-60 transition-all">
+            <Trash2 className="w-4 h-4" /> Reset to Original Art
+          </button>
+        )}
 
         {hero.is_custom ? (
           <>
