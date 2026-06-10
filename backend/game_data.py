@@ -1,5 +1,7 @@
 """Static game catalog: fictional ninja characters, jutsu, campaign stages and combat helpers."""
 
+from typing import Optional
+
 # Element advantage ring + dark/light pair.
 ELEMENT_ADVANTAGE = {
     "Fire": "Wind",
@@ -396,6 +398,17 @@ def roll_drops(chapter: int, first_clear: bool) -> dict:
 def level_cap(rarity: str, ascension: int) -> int:
     """Base cap of 20, +10 per ascension star."""
     return 20 + ascension * 10
+
+
+def max_team_size(level: int) -> int:
+    """Squad starts at 3 slots; unlocks a 4th at Lv.10 and a 5th at Lv.20 (max 5)."""
+    return min(5, 3 + max(0, level) // 10)
+
+
+def next_slot_level(level: int) -> Optional[int]:
+    """Player level at which the next squad slot unlocks, or None if maxed."""
+    cap = max_team_size(level)
+    return None if cap >= 5 else (cap - 2) * 10
 
 
 def max_level(rarity: str) -> int:

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { Check, Save, Loader2, Zap } from "lucide-react";
+import { Check, Save, Loader2, Zap, Lock } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
 import { NinjaCard } from "@/components/NinjaCard";
@@ -12,15 +12,23 @@ export default function TeamBuilder() {
   const [team, setTeam] = useState(user?.team || []);
   const [busy, setBusy] = useState(false);
 
+  const cap = user?.team_cap || 3;
+  const nextSlotLevel = user?.next_slot_level || null;
+
+  // Keep the selection in sync with the loaded profile (fixes empty squad on hard reload).
+  useEffect(() => {
+    setTeam((user?.team || []).slice(0, cap));
+  }, [user?.id, JSON.stringify(user?.team), cap]);
+
   const owned = (user?.ninjas || []).map((inst) => ({ ...inst, ...catalogById[inst.template_id], rarity: catalogById[inst.template_id]?.rarity }));
 
   const toggle = (uid) => {
     if (team.includes(uid)) {
       setTeam(team.filter((t) => t !== uid));
-    } else if (team.length < 3) {
+    } else if (team.length < cap) {
       setTeam([...team, uid]);
     } else {
-      toast.info("Squad is full (max 3). Remove one first.");
+      toast.info(`Squad is full (max ${cap}). Remove one first.`);
     }
   };
 
@@ -47,7 +55,12 @@ export default function TeamBuilder() {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <h1 className="font-display text-5xl tracking-wide text-white">SQUAD</h1>
-          <p className="text-slate-400">Select up to 3 shinobi for battle. ({team.length}/3)</p>
+          <p className="text-slate-400" data-testid="team-counter">Select up to {cap} shinobi for battle. ({team.length}/{cap})</p>
+          {nextSlotLevel && (
+            <p className="flex items-center gap-1.5 text-xs text-amber-400/90 mt-1" data-testid="next-slot-hint">
+              <Lock className="w-3.5 h-3.5" /> Reach Lv.{nextSlotLevel} to unlock a {cap + 1}th squad slot
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 px-3 py-2 rounded panel">

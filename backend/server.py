@@ -239,6 +239,8 @@ def public_user(user: dict) -> dict:
         "wins": user.get("wins", 0),
         "losses": user.get("losses", 0),
         "team_power": team_power,
+        "team_cap": gd.max_team_size(user.get("level", 1)),
+        "next_slot_level": gd.next_slot_level(user.get("level", 1)),
     }
 
 
@@ -380,7 +382,8 @@ async def profile(user: dict = Depends(get_current_user)):
 @api_router.put("/game/team")
 async def set_team(body: TeamIn, user: dict = Depends(get_current_user)):
     owned = {i["instance_id"] for i in user.get("ninjas", [])}
-    team = [tid for tid in body.team if tid in owned][:3]
+    cap = gd.max_team_size(user.get("level", 1))
+    team = [tid for tid in body.team if tid in owned][:cap]
     if not team:
         raise HTTPException(status_code=400, detail="Team must contain at least one owned ninja")
     await db.users.update_one({"_id": user["_id"]}, {"$set": {"team": team}})

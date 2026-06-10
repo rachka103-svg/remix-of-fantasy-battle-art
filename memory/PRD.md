@@ -41,6 +41,12 @@ Casual mobile/web gamer who enjoys anime gacha RPGs (collect heroes, build a tea
 - `POST /api/admin/art/generate` returns 4 base64 variations (parallel via asyncio.gather, partial-failure tolerant). Each is **downloadable client-side**, and any one can be applied as a hero's portrait in one click (reuses `/admin/hero/portrait`, live-synced via `refreshCatalog`).
 - Tested: 9/9 art pytest + full frontend e2e (tab, auto-describe, generate, select, download, apply, live-sync) — 100%.
 
+## Implemented (2026-06-10 — Team fixes & expansion)
+- **Fixed squad-save bug**: `TeamBuilder` initialized `team` state only once → empty squad + disabled SAVE on hard page load. Now synced from profile via `useEffect`.
+- **Level-gated 5-slot squad**: `max_team_size(level) = min(5, 3 + level//10)` → 3 base, **4th slot at Lv.10**, **5th at Lv.20**. Profile exposes `team_cap` + `next_slot_level`; `set_team` enforces the cap; UI shows dynamic counter + "unlock at Lv.X" hint. Battle uses `user.team` directly (any size).
+- **AI generator improvement**: Art Studio "Surprise Me" randomizer (random name/element/style/pose) for instant varied concepts.
+- Tested: e2e 5-cap (sent 6 → saved 5 at Lv.20), hard-reload save now 200, 17/17 fast pytest pass.
+
 ## Backlog
 - **P1**: Arena/PvP (async), daily missions/energy, equipment/skill upgrades, more chapters & bosses, awakening/evolution. Admin: custom jutsu editor, summon-rate tuning, grant Ryo/items to players, campaign-stage editor.
 - **P2**: Sound/music + jutsu VFX, entrance/turn animations, friends/guild, multi-pull summon + pity, auto/speed battle toggle.

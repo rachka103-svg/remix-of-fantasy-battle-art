@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Wand2, Sparkles, Save, Trash2, Upload, Loader2, Heart, Sword, Shield, Wind, Zap, ImagePlus, Download, Brush, Check } from "lucide-react";
+import { Wand2, Sparkles, Save, Trash2, Upload, Loader2, Heart, Sword, Shield, Wind, Zap, ImagePlus, Download, Brush, Check, Shuffle } from "lucide-react";
 import { useGame } from "@/context/GameContext";
 import { NinjaCard } from "@/components/NinjaCard";
 import { RARITY, ELEMENT } from "@/lib/styles";
@@ -11,6 +11,15 @@ const ELEMENTS = ["Fire", "Water", "Wind", "Earth", "Lightning", "Dark", "Light"
 const RARITIES = ["R", "SR", "SSR", "UR", "LR"];
 const ROLES = ["Attacker", "Tank", "Support", "Assassin"];
 const ART_STYLES = ["anime", "painterly", "cel-shaded", "semi-realistic", "dark fantasy", "chibi"];
+const SURPRISE_POSES = [
+  "mid-leap with weapon raised", "crouched and ready to strike", "back-to-back with a summoned spirit",
+  "channeling energy with glowing hands", "dashing forward through debris", "standing atop a cliff at dusk",
+  "weaving hand signs mid-jutsu", "deflecting an attack with a blade",
+];
+const SURPRISE_NAMES = [
+  "Raijin Kurokawa", "Yuki Shirayami", "Kaen Hoshino", "Arashi Tatsumi", "Kage Murasaki",
+  "Sora Tsukikage", "Ren Akatsuchi", "Hayate Mizuki", "Kuro Enjin", "Tora Kazami",
+];
 const STAT_KEYS = [
   { k: "hp", label: "HP", icon: Heart, color: "#FF1744" },
   { k: "atk", label: "ATK", icon: Sword, color: "#FF5722" },
@@ -231,6 +240,19 @@ function ArtStudio({ catalog, onApplied }) {
   const [applying, setApplying] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const surprise = () => {
+    setForm((f) => ({
+      ...f,
+      name: f.name.trim() || pick(SURPRISE_NAMES),
+      element: pick(ELEMENTS),
+      style: pick(ART_STYLES),
+      pose: pick(SURPRISE_POSES),
+      description: "",
+    }));
+    toast.message("🎲 Surprised! Tweak it or hit Generate.");
+  };
+
   const autoDescribe = async () => {
     if (!form.name.trim()) return toast.error("Enter a character name first");
     setDescribing(true);
@@ -343,6 +365,10 @@ function ArtStudio({ catalog, onApplied }) {
             ))}
           </div>
         </div>
+        <button onClick={surprise} data-testid="art-surprise"
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-lg font-semibold bg-white/5 text-slate-200 border border-white/10 hover:bg-white/10 transition-all">
+          <Shuffle className="w-4 h-4" /> Surprise Me
+        </button>
         <button onClick={generate} disabled={busy} data-testid="art-generate"
           className="w-full flex items-center justify-center gap-2 py-3 rounded-lg font-bold bg-gradient-to-r from-jutsu to-fox text-white disabled:opacity-60 hover:brightness-110 transition-all">
           {busy ? <><Loader2 className="w-5 h-5 animate-spin" /> Painting 4 variations…</> : <><Brush className="w-5 h-5" /> Generate Art (4)</>}
