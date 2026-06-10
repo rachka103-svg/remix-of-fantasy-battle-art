@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Swords, Users, Scroll, Trophy, Sparkles, LogOut, Coins, Home, Castle, LayoutGrid } from "lucide-react";
+import { Swords, Users, Scroll, Trophy, Sparkles, LogOut, Coins, Home, Castle, LayoutGrid, Wand2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 const NAV = [
@@ -17,6 +17,7 @@ export const TopBar = () => {
   const { user, logout } = useAuth();
   const loc = useLocation();
   const navigate = useNavigate();
+  const nav = user?.role === "admin" ? [...NAV, { to: "/admin", label: "Admin", icon: Wand2, testid: "nav-admin" }] : NAV;
 
   const handleLogout = async () => {
     await logout();
@@ -34,7 +35,7 @@ export const TopBar = () => {
         </Link>
 
         <nav className="hidden md:flex items-center gap-1">
-          {NAV.map((n) => {
+          {nav.map((n) => {
             const active = loc.pathname === n.to;
             const Icon = n.icon;
             return (
@@ -70,7 +71,7 @@ export const TopBar = () => {
 
       {/* mobile nav */}
       <nav className="md:hidden flex items-center justify-between px-2 pb-2 gap-1 overflow-x-auto">
-        {NAV.map((n) => {
+        {nav.map((n) => {
           const active = loc.pathname === n.to;
           const Icon = n.icon;
           return (

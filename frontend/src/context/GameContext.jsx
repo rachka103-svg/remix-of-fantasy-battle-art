@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import api from "@/lib/api";
 
 const GameContext = createContext(null);
@@ -13,27 +13,37 @@ export function GameProvider({ children }) {
   const [summonCost, setSummonCost] = useState(300);
   const [loading, setLoading] = useState(true);
 
+  const applyCatalog = useCallback((data) => {
+    setCatalog(data.ninjas);
+    setAdvantage(data.element_advantage);
+    setItems(data.items || {});
+    setTrials(data.trials || []);
+    setSummonCost(data.summon_cost || 300);
+    const map = {};
+    data.ninjas.forEach((n) => { map[n.id] = n; });
+    setCatalogById(map);
+  }, []);
+
+  const refreshCatalog = useCallback(async () => {
+    const { data } = await api.get("/game/catalog");
+    applyCatalog(data);
+    return data.ninjas;
+  }, [applyCatalog]);
+
   useEffect(() => {
     (async () => {
       try {
         const [c, s] = await Promise.all([api.get("/game/catalog"), api.get("/game/stages")]);
-        setCatalog(c.data.ninjas);
-        setAdvantage(c.data.element_advantage);
-        setItems(c.data.items || {});
-        setTrials(c.data.trials || []);
-        setSummonCost(c.data.summon_cost || 300);
-        const map = {};
-        c.data.ninjas.forEach((n) => { map[n.id] = n; });
-        setCatalogById(map);
+        applyCatalog(c.data);
         setStages(s.data.stages);
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [applyCatalog]);
 
   return (
-    <GameContext.Provider value={{ catalog, catalogById, advantage, stages, items, trials, summonCost, loading }}>
+    <GameContext.Provider value={{ catalog, catalogById, advantage, stages, items, trials, summonCost, loading, refreshCatalog }}>
       {children}
     </GameContext.Provider>
   );

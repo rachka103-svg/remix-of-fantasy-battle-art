@@ -8,7 +8,10 @@ load_dotenv(ROOT_DIR / ".env")
 import logging
 import uuid
 import random
-import secrets
+import re
+import json
+import base64
+import time
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 
@@ -19,8 +22,13 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from bson import ObjectId
 from pydantic import BaseModel, EmailStr, Field
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 import game_data as gd
+
+# Generated/uploaded portraits are written here and served by the frontend at /custom/<id>.png
+CUSTOM_DIR = ROOT_DIR.parent / "frontend" / "public" / "custom"
+CUSTOM_DIR.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------------------
 # Setup
@@ -140,6 +148,31 @@ class TrialCompleteIn(BaseModel):
     result: str
     participants: List[str] = []
     survivors: List[str] = []
+
+
+class HeroGenerateIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    concept: str = Field(default="", max_length=300)
+    element: Optional[str] = None
+    rarity: Optional[str] = None
+    role: Optional[str] = None
+
+
+class HeroSaveIn(BaseModel):
+    id: Optional[str] = None
+    name: str = Field(min_length=1, max_length=40)
+    title: str = Field(default="", max_length=60)
+    element: str
+    rarity: str
+    role: str
+    lore: str = Field(default="", max_length=400)
+    base_stats: dict
+    portrait: Optional[str] = None
+
+
+class PortraitUploadIn(BaseModel):
+    template_id: str
+    image: str  # base64 (optionally a data URL)
 
 
 # ---------------------------------------------------------------------------
@@ -532,6 +565,187 @@ async def leaderboard():
 
 
 # ---------------------------------------------------------------------------
+# Admin — dynamic catalog, AI hero generation & portrait management
+# ---------------------------------------------------------------------------
+async def get_admin_user(user: dict = Depends(get_current_user)) -> dict:
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+
+
+async def load_catalog_config():
+    """Load admin-created heroes + portrait overrides from Mongo into the live catalog."""
+    cfg = await db.game_config.find_one({"_id": "catalog"})
+    custom = (cfg or {}).get("custom_heroes", [])
+    overrides = (cfg or {}).get("portrait_overrides", {})
+    gd.load_dynamic(custom, overrides)
+
+
+async def persist_catalog_config():
+    await db.game_config.update_one(
+        {"_id": "catalog"},
+        {"$set": {"custom_heroes": gd._CUSTOM_HEROES, "portrait_overrides": gd._PORTRAIT_OVERRIDES}},
+        upsert=True,
+    )
+
+
+def _slugify(name: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+    return s or "hero"
+
+
+def _unique_id(base: str) -> str:
+    hid = base
+    i = 2
+    while hid in gd.CATALOG_BY_ID:
+        hid = f"{base}_{i}"
+        i += 1
+    return hid
+
+
+def _save_portrait_png(hid: str, image_b64: str) -> str:
+    if "," in image_b64 and image_b64.strip().startswith("data:"):
+        image_b64 = image_b64.split(",", 1)[1]
+    data = base64.b64decode(image_b64)
+    (CUSTOM_DIR / f"{hid}.png").write_bytes(data)
+    return f"/custom/{hid}.png?v={int(time.time())}"
+
+
+async def _ai_hero_design(body: HeroGenerateIn) -> dict:
+    """Use the LLM to design stats/lore/element/role as structured JSON."""
+    key = os.environ["EMERGENT_LLM_KEY"]
+    chosen_el = body.element if body.element in gd.ELEMENTS else None
+    chosen_rar = body.rarity if body.rarity in gd.RARITIES else None
+    chosen_role = body.role if body.role in gd.ROLES else None
+    system = (
+        "You are a game designer for an anime ninja gacha RPG. Design ONE original fictional ninja. "
+        "Respond with STRICT JSON only, no markdown, with keys: title (short epithet), element "
+        f"(one of {gd.ELEMENTS}), rarity (one of {gd.RARITIES}), role (one of {gd.ROLES}), "
+        "lore (1-2 vivid sentences), base_stats (object with integer hp, atk, def, spd, chakra). "
+        "Typical ranges: hp 800-1500, atk 110-260, def 55-140, spd 60-160, chakra 100-150. "
+        "Tanks have high hp/def low spd; Assassins high spd/atk; Support moderate with high chakra."
+    )
+    constraints = []
+    if chosen_el: constraints.append(f"element MUST be {chosen_el}")
+    if chosen_rar: constraints.append(f"rarity MUST be {chosen_rar}")
+    if chosen_role: constraints.append(f"role MUST be {chosen_role}")
+    prompt = f"Ninja name: {body.name}.\n"
+    if body.concept:
+        prompt += f"Concept/theme: {body.concept}.\n"
+    if constraints:
+        prompt += "Constraints: " + "; ".join(constraints) + ".\n"
+    prompt += "Return the JSON now."
+
+    chat = LlmChat(api_key=key, session_id=f"hero-design-{uuid.uuid4()}", system_message=system).with_model("openai", "gpt-4o-mini")
+    raw = await chat.send_message(UserMessage(text=prompt))
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```[a-zA-Z]*\n?", "", text).rstrip("`").strip()
+    try:
+        data = json.loads(text)
+    except Exception:
+        m = re.search(r"\{.*\}", text, re.DOTALL)
+        data = json.loads(m.group(0)) if m else {}
+
+    element = chosen_el or (data.get("element") if data.get("element") in gd.ELEMENTS else "Fire")
+    rarity = chosen_rar or (data.get("rarity") if data.get("rarity") in gd.RARITIES else "SR")
+    role = chosen_role or (data.get("role") if data.get("role") in gd.ROLES else "Attacker")
+    stats = gd.clamp_stats(data.get("base_stats", {}), rarity, role)
+    return {
+        "title": str(data.get("title", "") or "Unknown Shinobi")[:60],
+        "element": element, "rarity": rarity, "role": role,
+        "lore": str(data.get("lore", "") or "")[:400],
+        "base_stats": stats,
+    }
+
+
+async def _ai_hero_portrait(hid: str, name: str, element: str, role: str, lore: str) -> str:
+    key = os.environ["EMERGENT_LLM_KEY"]
+    chat = LlmChat(api_key=key, session_id=f"hero-art-{uuid.uuid4()}",
+                   system_message="You generate high-quality anime character portraits.")
+    chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
+    prompt = (
+        f"Anime-style vertical character portrait of an original fictional ninja warrior named {name}, "
+        f"a {element}-element {role}. {lore} Dynamic heroic pose, detailed ninja outfit with "
+        f"{element.lower()} energy effects, dramatic cinematic lighting, dark moody background, "
+        "highly detailed digital painting, head-and-shoulders to mid-body framing, 3:4 portrait aspect ratio. "
+        "No text, no watermark, no signature."
+    )
+    _, images = await chat.send_message_multimodal_response(UserMessage(text=prompt))
+    if not images:
+        raise HTTPException(status_code=502, detail="Image generation returned no image")
+    return _save_portrait_png(hid, images[0]["data"])
+
+
+def _hero_public(h: dict) -> dict:
+    return {**h, "is_custom": gd.is_custom(h["id"])}
+
+
+@api_router.get("/admin/heroes")
+async def admin_list_heroes(_: dict = Depends(get_admin_user)):
+    return {
+        "heroes": [_hero_public(h) for h in gd.NINJA_CATALOG],
+        "elements": gd.ELEMENTS, "roles": gd.ROLES, "rarities": gd.RARITIES,
+    }
+
+
+@api_router.post("/admin/hero/generate")
+async def admin_generate_hero(body: HeroGenerateIn, _: dict = Depends(get_admin_user)):
+    design = await _ai_hero_design(body)
+    hid = _unique_id(_slugify(body.name))
+    portrait = await _ai_hero_portrait(hid, body.name, design["element"], design["role"], design["lore"])
+    draft = {
+        "id": hid, "name": body.name.strip(), "title": design["title"],
+        "element": design["element"], "rarity": design["rarity"], "role": design["role"],
+        "lore": design["lore"], "base_stats": design["base_stats"], "portrait": portrait,
+    }
+    return {"draft": draft}
+
+
+@api_router.post("/admin/hero/save")
+async def admin_save_hero(body: HeroSaveIn, _: dict = Depends(get_admin_user)):
+    if body.element not in gd.ELEMENTS or body.rarity not in gd.RARITIES or body.role not in gd.ROLES:
+        raise HTTPException(status_code=400, detail="Invalid element, rarity or role")
+    hid = body.id or _unique_id(_slugify(body.name))
+    # New heroes get auto-generated jutsus; existing custom heroes keep theirs.
+    existing = next((h for h in gd._CUSTOM_HEROES if h["id"] == hid), None)
+    jutsus = existing["jutsus"] if existing else gd._hero_jutsus(hid, body.name, body.element, body.rarity, body.role)
+    hero = {
+        "id": hid, "name": body.name.strip(), "title": body.title.strip() or "Unknown Shinobi",
+        "element": body.element, "rarity": body.rarity, "role": body.role,
+        "lore": body.lore.strip(), "base_stats": gd.clamp_stats(body.base_stats, body.rarity, body.role),
+        "jutsus": jutsus, "portrait": body.portrait or f"/custom/{hid}.png",
+    }
+    gd.upsert_custom_hero(hero)
+    await persist_catalog_config()
+    return {"hero": _hero_public(gd.CATALOG_BY_ID[hid])}
+
+
+@api_router.post("/admin/hero/portrait")
+async def admin_upload_portrait(body: PortraitUploadIn, _: dict = Depends(get_admin_user)):
+    if body.template_id not in gd.CATALOG_BY_ID:
+        raise HTTPException(status_code=404, detail="Hero not found")
+    portrait = _save_portrait_png(body.template_id, body.image)
+    if gd.is_custom(body.template_id):
+        hero = dict(gd.CATALOG_BY_ID[body.template_id])
+        hero["portrait"] = portrait
+        gd.upsert_custom_hero(hero)
+    else:
+        gd.set_portrait_override(body.template_id, portrait)
+    await persist_catalog_config()
+    return {"hero": _hero_public(gd.CATALOG_BY_ID[body.template_id])}
+
+
+@api_router.delete("/admin/hero/{hid}")
+async def admin_delete_hero(hid: str, _: dict = Depends(get_admin_user)):
+    if not gd.is_custom(hid):
+        raise HTTPException(status_code=400, detail="Only admin-created heroes can be deleted")
+    gd.remove_custom_hero(hid)
+    await persist_catalog_config()
+    return {"ok": True, "deleted": hid}
+
+
+# ---------------------------------------------------------------------------
 # Startup
 # ---------------------------------------------------------------------------
 @api_router.get("/")
@@ -542,6 +756,7 @@ async def root():
 @app.on_event("startup")
 async def startup():
     await db.users.create_index("email", unique=True)
+    await load_catalog_config()
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@shinobi.com").lower()
     admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
     existing = await db.users.find_one({"email": admin_email})

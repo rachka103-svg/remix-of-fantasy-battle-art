@@ -15,6 +15,7 @@ import Leaderboard from "@/pages/Leaderboard";
 import Battle from "@/pages/Battle";
 import Spire from "@/pages/Spire";
 import Gallery from "@/pages/Gallery";
+import Admin from "@/pages/Admin";
 
 const LoadingScreen = () => (
   <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#05050A]" data-testid="loading-screen">
@@ -47,6 +48,14 @@ function PublicOnly({ children }) {
   return children;
 }
 
+function AdminOnly({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role !== "admin") return <Navigate to="/" replace />;
+  return <Shell>{children}</Shell>;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -59,6 +68,7 @@ function AppRoutes() {
       <Route path="/team" element={<Protected><TeamBuilder /></Protected>} />
       <Route path="/summon" element={<Protected><Summon /></Protected>} />
       <Route path="/leaderboard" element={<Protected><Leaderboard /></Protected>} />
+      <Route path="/admin" element={<AdminOnly><Admin /></AdminOnly>} />
       <Route path="/battle/:mode/:id" element={<Protected bare><Battle /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
