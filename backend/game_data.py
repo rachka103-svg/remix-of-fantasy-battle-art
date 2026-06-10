@@ -476,3 +476,69 @@ TRIALS = [
      "rewards": {"ryo": 600, "hero_exp": 50, "items": {}}},
 ]
 TRIALS_BY_ID = {t["id"]: t for t in TRIALS}
+
+
+# ---------------------------------------------------------------------------
+# Dynamic catalog registry — admin-created heroes & image overrides.
+# Static heroes live in STATIC_CATALOG; admin additions/overrides are merged
+# on top at runtime so they become fully playable (summon, battle, gallery).
+# ---------------------------------------------------------------------------
+ELEMENTS = list(ELEMENT_ADVANTAGE.keys())
+ROLES = ["Attacker", "Tank", "Support", "Assassin"]
+RARITIES = ["R", "SR", "SSR", "UR", "LR"]
+
+STATIC_CATALOG = [dict(n) for n in NINJA_CATALOG]
+_CUSTOM_HEROES = []
+_PORTRAIT_OVERRIDES = {}
+
+
+def _rebuild_catalog():
+    global NINJA_CATALOG, CATALOG_BY_ID
+    merged = [dict(n) for n in STATIC_CATALOG] + [dict(n) for n in _CUSTOM_HEROES]
+    for n in merged:
+        if n["id"] in _PORTRAIT_OVERRIDES:
+            n["portrait"] = _PORTRAIT_OVERRIDES[n["id"]]
+    NINJA_CATALOG = merged
+    CATALOG_BY_ID = {n["id"]: n for n in merged}
+
+
+def load_dynamic(custom_heroes, overrides):
+    global _CUSTOM_HEROES, _PORTRAIT_OVERRIDES
+    _CUSTOM_HEROES = [dict(h) for h in (custom_heroes or [])]
+    _PORTRAIT_OVERRIDES = dict(overrides or {})
+    _rebuild_catalog()
+
+
+def upsert_custom_hero(hero):
+    global _CUSTOM_HEROES
+    _CUSTOM_HEROES = [h for h in _CUSTOM_HEROES if h["id"] != hero["id"]] + [dict(hero)]
+    _rebuild_catalog()
+
+
+def remove_custom_hero(hid):
+    global _CUSTOM_HEROES
+    _CUSTOM_HEROES = [h for h in _CUSTOM_HEROES if h["id"] != hid]
+    _PORTRAIT_OVERRIDES.pop(hid, None)
+    _rebuild_catalog()
+
+
+def set_portrait_override(template_id, portrait):
+    _PORTRAIT_OVERRIDES[template_id] = portrait
+    _rebuild_catalog()
+
+
+def is_custom(hid):
+    return any(h["id"] == hid for h in _CUSTOM_HEROES)
+
+
+def clamp_stats(stats, rarity, role):
+    """Keep admin/AI-supplied stats within a balanced band for the rarity+role."""
+    base = _hero_stats(rarity, role)
+    out = {}
+    for k in ("hp", "atk", "def", "spd", "chakra"):
+        try:
+            v = int(stats.get(k, base[k]))
+        except (TypeError, ValueError):
+            v = base[k]
+        out[k] = max(int(base[k] * 0.6), min(int(base[k] * 1.5), v))
+    return out
