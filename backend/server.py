@@ -6,6 +6,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
 import logging
+import asyncio
 import uuid
 import random
 import re
@@ -173,6 +174,24 @@ class HeroSaveIn(BaseModel):
 class PortraitUploadIn(BaseModel):
     template_id: str
     image: str  # base64 (optionally a data URL)
+
+
+class ArtDescribeIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    element: Optional[str] = None
+    style: Optional[str] = None
+    role: Optional[str] = None
+    notes: str = Field(default="", max_length=300)
+
+
+class ArtGenerateIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    description: str = Field(default="", max_length=600)
+    element: Optional[str] = None
+    style: str = Field(default="anime", max_length=40)
+    pose: str = Field(default="", max_length=200)
+    model: str = "flash"  # "pro" | "flash"
+    count: int = 4
 
 
 # ---------------------------------------------------------------------------
@@ -758,6 +777,85 @@ async def admin_delete_hero(hid: str, _: dict = Depends(get_admin_user)):
     gd.remove_custom_hero(hid)
     await persist_catalog_config()
     return {"ok": True, "deleted": hid}
+
+
+# ---------------------------------------------------------------------------
+# Admin Art Studio — generate downloadable high-quality character art
+# ---------------------------------------------------------------------------
+ART_MODELS = {
+    "pro": "gemini-3-pro-image-preview",
+    "flash": "gemini-3.1-flash-image-preview",
+}
+
+
+def _build_art_prompt(name: str, description: str, element: Optional[str], style: str, pose: str) -> str:
+    style = (style or "anime").strip()
+    parts = [f"{style} style character portrait of an original fictional ninja warrior named {name}."]
+    if description.strip():
+        parts.append(description.strip())
+    if element in gd.ELEMENTS:
+        parts.append(f"{element}-element themed, surrounded by {element.lower()} energy effects and aura.")
+    if pose.strip():
+        parts.append(pose.strip())
+    parts.append(
+        "Dynamic heroic pose, intricately detailed costume and gear, dramatic cinematic lighting, "
+        "ultra high resolution, sharp focus, masterpiece quality, professional digital painting, "
+        "vertical 3:4 portrait composition, head-to-mid-body framing, dark atmospheric background. "
+        "No text, no watermark, no signature, no border."
+    )
+    return " ".join(parts)
+
+
+async def _generate_art_image(prompt: str, model_id: str):
+    key = os.environ["EMERGENT_LLM_KEY"]
+    chat = LlmChat(api_key=key, session_id=f"art-{uuid.uuid4()}",
+                   system_message="You generate high-quality, richly detailed anime character art.")
+    chat.with_model("gemini", model_id).with_params(modalities=["image", "text"])
+    _, images = await chat.send_message_multimodal_response(UserMessage(text=prompt))
+    if not images:
+        return None
+    img = images[0]
+    return f"data:{img.get('mime_type', 'image/png')};base64,{img['data']}"
+
+
+@api_router.post("/admin/art/describe")
+async def admin_art_describe(body: ArtDescribeIn, _: dict = Depends(get_admin_user)):
+    key = os.environ["EMERGENT_LLM_KEY"]
+    system = (
+        "You are a concept artist for an anime ninja game. Given a character's traits, write a vivid, "
+        "purely VISUAL description (2-3 sentences) suitable for an image generator: appearance, hair/eyes, "
+        "outfit, colors, signature weapon and mood. Output only the description, no preamble or quotes."
+    )
+    prompt = f"Character name: {body.name}."
+    if body.element:
+        prompt += f" Element: {body.element}."
+    if body.role:
+        prompt += f" Combat role: {body.role}."
+    if body.style:
+        prompt += f" Art style: {body.style}."
+    if body.notes.strip():
+        prompt += f" Extra notes: {body.notes.strip()}."
+    prompt += " Write the visual description now."
+    chat = LlmChat(api_key=key, session_id=f"art-desc-{uuid.uuid4()}", system_message=system).with_model("openai", "gpt-4o-mini")
+    text = await chat.send_message(UserMessage(text=prompt))
+    return {"description": (text or "").strip().strip('"')[:600]}
+
+
+@api_router.post("/admin/art/generate")
+async def admin_art_generate(body: ArtGenerateIn, _: dict = Depends(get_admin_user)):
+    model_id = ART_MODELS.get(body.model, ART_MODELS["flash"])
+    count = max(1, min(4, body.count))
+    prompt = _build_art_prompt(body.name, body.description, body.element, body.style, body.pose)
+    results = await asyncio.gather(*[_generate_art_image(prompt, model_id) for _ in range(count)], return_exceptions=True)
+    images = []
+    for i, r in enumerate(results):
+        if isinstance(r, str):
+            images.append({"id": i, "data_url": r})
+        elif isinstance(r, Exception):
+            logger.warning("Art generation variation failed: %s", r)
+    if not images:
+        raise HTTPException(status_code=502, detail="Art generation failed — please try again")
+    return {"images": images, "prompt": prompt, "model": model_id}
 
 
 # ---------------------------------------------------------------------------

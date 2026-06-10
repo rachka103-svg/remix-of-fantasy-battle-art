@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Wand2, Sparkles, Save, Trash2, Upload, Loader2, Heart, Sword, Shield, Wind, Zap, ImagePlus } from "lucide-react";
+import { Wand2, Sparkles, Save, Trash2, Upload, Loader2, Heart, Sword, Shield, Wind, Zap, ImagePlus, Download, Brush, Check } from "lucide-react";
 import { useGame } from "@/context/GameContext";
 import { NinjaCard } from "@/components/NinjaCard";
 import { RARITY, ELEMENT } from "@/lib/styles";
@@ -10,6 +10,7 @@ import api, { formatApiErrorDetail } from "@/lib/api";
 const ELEMENTS = ["Fire", "Water", "Wind", "Earth", "Lightning", "Dark", "Light"];
 const RARITIES = ["R", "SR", "SSR", "UR", "LR"];
 const ROLES = ["Attacker", "Tank", "Support", "Assassin"];
+const ART_STYLES = ["anime", "painterly", "cel-shaded", "semi-realistic", "dark fantasy", "chibi"];
 const STAT_KEYS = [
   { k: "hp", label: "HP", icon: Heart, color: "#FF1744" },
   { k: "atk", label: "ATK", icon: Sword, color: "#FF5722" },
@@ -49,7 +50,7 @@ export default function Admin() {
       </div>
 
       <div className="flex items-center gap-2 mb-6">
-        {[["generate", "AI Generator"], ["manage", `Manage Heroes (${catalog.length})`]].map(([id, lbl]) => (
+        {[["generate", "AI Generator"], ["art", "Art Studio"], ["manage", `Manage Heroes (${catalog.length})`]].map(([id, lbl]) => (
           <button key={id} data-testid={`admin-tab-${id}`} onClick={() => setTab(id)}
             className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${tab === id ? "bg-chakra text-[#05050A]" : "text-slate-300 bg-white/5 hover:bg-white/10"}`}>
             {lbl}
@@ -57,7 +58,9 @@ export default function Admin() {
         ))}
       </div>
 
-      {tab === "generate" ? <Generator onSaved={refreshCatalog} /> : <Manage catalog={catalog} onChanged={refreshCatalog} />}
+      {tab === "generate" ? <Generator onSaved={refreshCatalog} />
+        : tab === "art" ? <ArtStudio catalog={catalog} onApplied={refreshCatalog} />
+        : <Manage catalog={catalog} onChanged={refreshCatalog} />}
     </div>
   );
 }
@@ -212,6 +215,190 @@ function DraftEditor({ draft, setDraft, onSave, saving }) {
           className="w-full flex items-center justify-center gap-2 py-3 rounded-lg font-bold bg-emerald-500 text-[#05050A] disabled:opacity-60 hover:brightness-110 transition-all">
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />} Save to Roster
         </button>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- Art Studio ----------------------------- */
+function ArtStudio({ catalog, onApplied }) {
+  const [form, setForm] = useState({ name: "", description: "", element: "none", style: "anime", pose: "", model: "pro" });
+  const [busy, setBusy] = useState(false);
+  const [describing, setDescribing] = useState(false);
+  const [images, setImages] = useState([]);
+  const [picked, setPicked] = useState(null); // selected image id
+  const [target, setTarget] = useState(""); // hero template_id to apply to
+  const [applying, setApplying] = useState(false);
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const autoDescribe = async () => {
+    if (!form.name.trim()) return toast.error("Enter a character name first");
+    setDescribing(true);
+    try {
+      const { data } = await api.post("/admin/art/describe", {
+        name: form.name.trim(), style: form.style,
+        ...(form.element !== "none" && { element: form.element }),
+        notes: form.pose.trim(),
+      });
+      set("description", data.description);
+      toast.success("Description generated");
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e?.response?.data?.detail) || "Auto-describe failed");
+    } finally {
+      setDescribing(false);
+    }
+  };
+
+  const generate = async () => {
+    if (!form.name.trim()) return toast.error("Enter a character name first");
+    setBusy(true);
+    setImages([]);
+    setPicked(null);
+    try {
+      const { data } = await api.post("/admin/art/generate", {
+        name: form.name.trim(), description: form.description.trim(), style: form.style,
+        pose: form.pose.trim(), model: form.model, count: 4,
+        ...(form.element !== "none" && { element: form.element }),
+      });
+      setImages(data.images);
+      toast.success(`${data.images.length} variations ready`);
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e?.response?.data?.detail) || "Generation failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const download = (img) => {
+    const ext = img.data_url.startsWith("data:image/jpeg") ? "jpg" : "png";
+    const a = document.createElement("a");
+    a.href = img.data_url;
+    a.download = `${form.name.trim().replace(/\s+/g, "_") || "art"}_${img.id + 1}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const applyAsPortrait = async () => {
+    const img = images.find((i) => i.id === picked);
+    if (!img || !target) return;
+    setApplying(true);
+    try {
+      await api.post("/admin/hero/portrait", { template_id: target, image: img.data_url });
+      await onApplied();
+      toast.success(`Applied to ${catalog.find((c) => c.id === target)?.name}`);
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e?.response?.data?.detail) || "Apply failed");
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const sortedHeroes = useMemo(() => [...catalog].sort((a, b) => a.name.localeCompare(b.name)), [catalog]);
+
+  return (
+    <div className="grid lg:grid-cols-[380px_1fr] gap-6">
+      {/* Form */}
+      <div className="rounded-xl border border-white/10 bg-[#0B0B14] p-5 space-y-4 self-start" data-testid="art-form">
+        <Field label="Character Name">
+          <input className={sel} data-testid="art-name" value={form.name} maxLength={60}
+            onChange={(e) => set("name", e.target.value)} placeholder="e.g. Raiden Kage" />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Element">
+            <select className={sel} data-testid="art-element" value={form.element} onChange={(e) => set("element", e.target.value)}>
+              <option value="none">None</option>
+              {ELEMENTS.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </Field>
+          <Field label="Art Style">
+            <select className={sel} data-testid="art-style" value={form.style} onChange={(e) => set("style", e.target.value)}>
+              {ART_STYLES.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </Field>
+        </div>
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs uppercase tracking-widest text-slate-500">Description / Details</span>
+            <button onClick={autoDescribe} disabled={describing} data-testid="art-autodescribe"
+              className="flex items-center gap-1 text-xs text-jutsu hover:text-fox disabled:opacity-50 transition-colors">
+              {describing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />} Auto-describe
+            </button>
+          </div>
+          <textarea className={`${sel} mt-1`} rows={5} data-testid="art-description" value={form.description} maxLength={600}
+            onChange={(e) => set("description", e.target.value)} placeholder="Describe appearance, outfit, colors, weapon… or click Auto-describe." />
+        </div>
+        <Field label="Pose / Scene notes (optional)">
+          <input className={sel} data-testid="art-pose" value={form.pose} maxLength={200}
+            onChange={(e) => set("pose", e.target.value)} placeholder="e.g. mid-leap, lightning crackling around twin blades" />
+        </Field>
+        <div>
+          <span className="text-xs uppercase tracking-widest text-slate-500">Quality</span>
+          <div className="grid grid-cols-2 gap-2 mt-1">
+            {[["pro", "Pro · Highest"], ["flash", "Fast · Standard"]].map(([id, lbl]) => (
+              <button key={id} data-testid={`art-model-${id}`} onClick={() => set("model", id)}
+                className={`py-2 rounded-lg text-sm font-bold border transition-all ${form.model === id ? "bg-jutsu/20 border-jutsu text-jutsu" : "border-white/10 text-slate-400 hover:bg-white/5"}`}>
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button onClick={generate} disabled={busy} data-testid="art-generate"
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-lg font-bold bg-gradient-to-r from-jutsu to-fox text-white disabled:opacity-60 hover:brightness-110 transition-all">
+          {busy ? <><Loader2 className="w-5 h-5 animate-spin" /> Painting 4 variations…</> : <><Brush className="w-5 h-5" /> Generate Art (4)</>}
+        </button>
+        <p className="text-[11px] text-slate-500 text-center">Generates 4 high-quality 3:4 portraits. Pro uses more Universal Key credits.</p>
+      </div>
+
+      {/* Results */}
+      <div className="rounded-xl border border-white/10 bg-[#0B0B14] p-5" data-testid="art-results">
+        {!images.length && !busy && (
+          <div className="h-full min-h-[420px] flex flex-col items-center justify-center text-slate-600 gap-3">
+            <ImagePlus className="w-12 h-12" />
+            <p>Generated art variations will appear here</p>
+          </div>
+        )}
+        {busy && (
+          <div className="h-full min-h-[420px] flex flex-col items-center justify-center text-slate-500 gap-3">
+            <Loader2 className="w-10 h-10 animate-spin text-jutsu" />
+            <p>Conjuring 4 variations… this can take up to a minute</p>
+          </div>
+        )}
+        {!!images.length && (
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              {images.map((img) => (
+                <div key={img.id} data-testid={`art-image-${img.id}`}
+                  className={`relative rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${picked === img.id ? "border-chakra glow-cyan" : "border-white/10 hover:border-white/30"}`}
+                  onClick={() => setPicked(img.id)}>
+                  <img src={img.data_url} alt={`variation ${img.id + 1}`} className="w-full aspect-[3/4] object-cover" />
+                  {picked === img.id && (
+                    <span className="absolute top-2 left-2 w-6 h-6 rounded-full bg-chakra text-[#05050A] flex items-center justify-center"><Check className="w-4 h-4" /></span>
+                  )}
+                  <button onClick={(e) => { e.stopPropagation(); download(img); }} data-testid={`art-download-${img.id}`}
+                    className="absolute bottom-2 right-2 flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-black/70 text-white text-xs font-semibold hover:bg-black/90 transition-colors">
+                    <Download className="w-3.5 h-3.5" /> Download
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 p-4 rounded-lg bg-black/30 border border-white/10">
+              <p className="text-xs uppercase tracking-widest text-slate-500 mb-2">Use selected art as a hero portrait</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <select className={`${sel} mt-0 flex-1 min-w-[180px]`} data-testid="art-apply-target" value={target} onChange={(e) => setTarget(e.target.value)}>
+                  <option value="">Choose a hero…</option>
+                  {sortedHeroes.map((h) => <option key={h.id} value={h.id}>{h.name} ({h.rarity})</option>)}
+                </select>
+                <button onClick={applyAsPortrait} disabled={picked === null || !target || applying} data-testid="art-apply-btn"
+                  className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-bold bg-emerald-500 text-[#05050A] disabled:opacity-50 hover:brightness-110 transition-all">
+                  {applying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Apply as Portrait
+                </button>
+              </div>
+              {picked === null && <p className="text-[11px] text-slate-500 mt-2">Select a variation above first.</p>}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
