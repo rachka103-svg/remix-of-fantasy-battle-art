@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Wand2, Sparkles, Save, Trash2, Upload, Loader2, Heart, Sword, Shield, Wind, Zap, ImagePlus, Download, Brush, Check, Shuffle } from "lucide-react";
+import { Wand2, Sparkles, Save, Trash2, Upload, Loader2, Heart, Sword, Shield, Wind, Zap, ImagePlus, Download, Brush, Check, Shuffle, Star } from "lucide-react";
 import { useGame } from "@/context/GameContext";
 import { NinjaCard } from "@/components/NinjaCard";
 import { RARITY, ELEMENT } from "@/lib/styles";
@@ -46,7 +46,7 @@ const Field = ({ label, children }) => (
 const sel = "mt-1 w-full bg-black/40 border border-white/10 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-chakra";
 
 export default function Admin() {
-  const { catalog, refreshCatalog } = useGame();
+  const { catalog, refreshCatalog, banner } = useGame();
   const [tab, setTab] = useState("generate");
 
   return (
@@ -69,7 +69,7 @@ export default function Admin() {
 
       {tab === "generate" ? <Generator onSaved={refreshCatalog} />
         : tab === "art" ? <ArtStudio catalog={catalog} onApplied={refreshCatalog} />
-        : <Manage catalog={catalog} onChanged={refreshCatalog} />}
+        : <Manage catalog={catalog} banner={banner} onChanged={refreshCatalog} />}
     </div>
   );
 }
@@ -445,7 +445,7 @@ function ArtStudio({ catalog, onApplied }) {
 }
 
 /* ----------------------------- Manage Heroes ----------------------------- */
-function Manage({ catalog, onChanged }) {
+function Manage({ catalog, banner, onChanged }) {
   const [selectedId, setSelectedId] = useState(null);
   const sorted = useMemo(
     () => [...catalog].sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || a.name.localeCompare(b.name)),
@@ -453,33 +453,75 @@ function Manage({ catalog, onChanged }) {
   );
   const selected = selectedId ? catalog.find((c) => c.id === selectedId) : null;
 
+  const clearBanner = async () => {
+    try {
+      await api.delete("/admin/banner");
+      await onChanged();
+      toast.success("Rate-up banner cleared");
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e?.response?.data?.detail) || "Failed");
+    }
+  };
+
   return (
     <div className="grid lg:grid-cols-[1fr_360px] gap-6">
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start" data-testid="manage-grid">
-        {sorted.map((c) => (
-          <div key={c.id} className="relative">
-            <NinjaCard ninja={c} testid={`manage-card-${c.id}`} selected={c.id === selectedId} onClick={() => setSelectedId(c.id)} />
-            {c.is_custom && (
-              <span className="absolute -top-1.5 -right-1.5 z-10 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-fox text-white" data-testid={`custom-tag-${c.id}`}>CUSTOM</span>
-            )}
-          </div>
-        ))}
+      <div>
+        <div className="flex items-center justify-between gap-3 mb-3 p-3 rounded-lg bg-jutsu/10 border border-jutsu/30" data-testid="banner-status">
+          <span className="flex items-center gap-2 text-sm text-slate-200">
+            <Star className="w-4 h-4 text-jutsu" />
+            {banner ? <>Featured on Summon: <b className="text-white">{banner.name}</b> <span className="text-jutsu">({banner.rarity}, {Math.round(banner.rate_up_chance * 100)}% rate-up)</span></> : <span className="text-slate-400">No rate-up banner active. Select an SSR+ hero to feature.</span>}
+          </span>
+          {banner && <button onClick={clearBanner} data-testid="clear-banner-btn" className="text-xs font-semibold text-fox hover:text-fox/80">Clear</button>}
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start" data-testid="manage-grid">
+          {sorted.map((c) => (
+            <div key={c.id} className="relative">
+              <NinjaCard ninja={c} testid={`manage-card-${c.id}`} selected={c.id === selectedId} onClick={() => setSelectedId(c.id)} />
+              {c.is_custom && (
+                <span className="absolute -top-1.5 -right-1.5 z-10 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-fox text-white" data-testid={`custom-tag-${c.id}`}>CUSTOM</span>
+              )}
+              {banner?.template_id === c.id && (
+                <span className="absolute -top-1.5 -left-1.5 z-10 flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-jutsu text-white"><Star className="w-2.5 h-2.5" /></span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
       <div>
         {selected
-          ? <HeroManager key={selected.id} hero={selected} onChanged={onChanged} onDeleted={() => { setSelectedId(null); onChanged(); }} />
+          ? <HeroManager key={selected.id} hero={selected} banner={banner} onChanged={onChanged} onDeleted={() => { setSelectedId(null); onChanged(); }} />
           : <div className="rounded-xl border border-white/10 bg-[#0B0B14] p-8 text-center text-slate-600 sticky top-24" data-testid="manage-empty">Select a hero to manage their portrait{`,`} stats &amp; more.</div>}
       </div>
     </div>
   );
 }
 
-function HeroManager({ hero, onChanged, onDeleted }) {
+function HeroManager({ hero, banner, onChanged, onDeleted }) {
   const fileRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ ...hero });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setStat = (k, v) => setForm((f) => ({ ...f, base_stats: { ...f.base_stats, [k]: Number(v) || 0 } }));
+  const isFeatured = banner?.template_id === hero.id;
+  const canFeature = RARITIES.indexOf(hero.rarity) >= 2; // SSR+
+
+  const toggleFeature = async () => {
+    setBusy(true);
+    try {
+      if (isFeatured) {
+        await api.delete("/admin/banner");
+        toast.success("Removed from Summon banner");
+      } else {
+        await api.post("/admin/banner", { template_id: hero.id });
+        toast.success(`${hero.name} is now the featured summon!`);
+      }
+      await onChanged();
+    } catch (err) {
+      toast.error(formatApiErrorDetail(err?.response?.data?.detail) || "Failed");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const uploadPortrait = async (e) => {
     const file = e.target.files?.[0];
@@ -564,6 +606,13 @@ function HeroManager({ hero, onChanged, onDeleted }) {
           <button onClick={resetPortrait} disabled={busy} data-testid="reset-portrait-btn"
             className="w-full flex items-center justify-center gap-2 py-2 rounded-lg font-semibold bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10 disabled:opacity-60 transition-all">
             <Trash2 className="w-4 h-4" /> Reset to Original Art
+          </button>
+        )}
+
+        {canFeature && (
+          <button onClick={toggleFeature} disabled={busy} data-testid="feature-banner-btn"
+            className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-lg font-bold border transition-all disabled:opacity-60 ${isFeatured ? "bg-jutsu text-white border-jutsu" : "bg-jutsu/15 text-jutsu border-jutsu/40 hover:bg-jutsu/25"}`}>
+            <Star className="w-4 h-4" /> {isFeatured ? "Featured ★ — Remove from Banner" : "Feature on Summon (Rate-Up)"}
           </button>
         )}
 

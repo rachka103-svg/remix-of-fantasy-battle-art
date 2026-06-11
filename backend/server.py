@@ -367,7 +367,8 @@ async def me(user: dict = Depends(get_current_user)):
 @api_router.get("/game/catalog")
 async def catalog():
     return {"ninjas": gd.NINJA_CATALOG, "element_advantage": gd.ELEMENT_ADVANTAGE,
-            "items": gd.ITEMS, "summon_cost": gd.SUMMON_COST, "trials": gd.TRIALS}
+            "items": gd.ITEMS, "summon_cost": gd.SUMMON_COST, "trials": gd.TRIALS,
+            "banner": banner_info()}
 
 
 @api_router.get("/game/stages")
@@ -466,7 +467,11 @@ async def summon(body: SummonIn, user: dict = Depends(get_current_user)):
     pool = []
     for tid, t in gd.CATALOG_BY_ID.items():
         pool.extend([tid] * gd.SUMMON_WEIGHTS[t["rarity"]])
-    chosen = random.choice(pool)
+    featured = FEATURED_BANNER["template_id"]
+    if featured in gd.CATALOG_BY_ID and random.random() < FEATURED_CHANCE:
+        chosen = featured  # rate-up: featured hero pulled
+    else:
+        chosen = random.choice(pool)
     inst = new_ninja_instance(chosen)
     if use_ticket:
         inventory["summon_ticket"] -= 1
@@ -613,6 +618,29 @@ async def persist_catalog_config():
         {"$set": {"custom_heroes": gd._CUSTOM_HEROES, "portrait_overrides": gd._PORTRAIT_OVERRIDES}},
         upsert=True,
     )
+
+
+# Featured "rate-up" summon banner. When active, the featured hero has a flat boosted pull chance.
+FEATURED_BANNER = {"template_id": None}
+FEATURED_CHANCE = 0.35  # chance a single summon yields the featured hero while a banner is active
+
+
+async def load_banner():
+    doc = await db.game_config.find_one({"_id": "banner"})
+    tid = (doc or {}).get("template_id")
+    FEATURED_BANNER["template_id"] = tid if tid in gd.CATALOG_BY_ID else None
+
+
+def banner_info():
+    tid = FEATURED_BANNER["template_id"]
+    t = gd.CATALOG_BY_ID.get(tid) if tid else None
+    if not t:
+        return None
+    return {
+        "template_id": t["id"], "name": t["name"], "title": t.get("title", ""),
+        "rarity": t["rarity"], "element": t["element"], "role": t["role"],
+        "portrait": t["portrait"], "rate_up_chance": FEATURED_CHANCE,
+    }
 
 
 def _slugify(name: str) -> str:
@@ -794,8 +822,39 @@ async def admin_delete_hero(hid: str, _: dict = Depends(get_admin_user)):
         raise HTTPException(status_code=400, detail="Only admin-created heroes can be deleted")
     gd.remove_custom_hero(hid)
     (CUSTOM_DIR / f"{hid}.png").unlink(missing_ok=True)
+    if FEATURED_BANNER["template_id"] == hid:
+        FEATURED_BANNER["template_id"] = None
+        await db.game_config.update_one({"_id": "banner"}, {"$set": {"template_id": None}}, upsert=True)
     await persist_catalog_config()
     return {"ok": True, "deleted": hid}
+
+
+class BannerIn(BaseModel):
+    template_id: str
+
+
+@api_router.get("/admin/banner")
+async def admin_get_banner(_: dict = Depends(get_admin_user)):
+    return {"banner": banner_info()}
+
+
+@api_router.post("/admin/banner")
+async def admin_set_banner(body: BannerIn, _: dict = Depends(get_admin_user)):
+    t = gd.CATALOG_BY_ID.get(body.template_id)
+    if not t:
+        raise HTTPException(status_code=404, detail="Hero not found")
+    if gd.RARITY_ORDER[t["rarity"]] < gd.RARITY_ORDER["SSR"]:
+        raise HTTPException(status_code=400, detail="Only SSR, UR or LR heroes can be featured")
+    FEATURED_BANNER["template_id"] = body.template_id
+    await db.game_config.update_one({"_id": "banner"}, {"$set": {"template_id": body.template_id}}, upsert=True)
+    return {"banner": banner_info()}
+
+
+@api_router.delete("/admin/banner")
+async def admin_clear_banner(_: dict = Depends(get_admin_user)):
+    FEATURED_BANNER["template_id"] = None
+    await db.game_config.update_one({"_id": "banner"}, {"$set": {"template_id": None}}, upsert=True)
+    return {"banner": None}
 
 
 # ---------------------------------------------------------------------------
@@ -956,6 +1015,7 @@ async def root():
 async def startup():
     await db.users.create_index("email", unique=True)
     await load_catalog_config()
+    await load_banner()
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@shinobi.com").lower()
     admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
     existing = await db.users.find_one({"email": admin_email})

@@ -51,6 +51,12 @@ Casual mobile/web gamer who enjoys anime gacha RPGs (collect heroes, build a tea
 - **Rarity-tiered AI art**: `RARITY_ART` detail map scales prompt ornamentation/effects (R clean → LR god-tier splash art). Wired into Art Studio (new Rarity dropdown) and Hero Generator (uses hero's rarity).
 - **Rarity card auras (frontend-only, no credits)**: `RarityFx.jsx` + CSS aura tiers — SSR/UR/LR cards get an animated pulsing glow, UR/LR add a shine sweep, and UR/LR float sparkle particles. Applied in `NinjaCard` and the Summon reveal so high-rarity heroes pop. Base R/SR stay clean.
 
+## Implemented (2026-06-11 — Rate-up Summon banner)
+- **Featured banner**: admin features an **SSR+** hero (HeroManager "Feature on Summon" button; Manage tab shows status + Clear). Endpoints: `GET/POST/DELETE /api/admin/banner` (POST rejects sub-SSR with 400). Persisted in `db.game_config` `_id="banner"`, loaded at startup, auto-cleared if the featured hero is deleted.
+- **Rate-up odds**: while active, each summon has a flat `FEATURED_CHANCE` (0.35) to yield the featured hero (verified ~47% incl. base pool).
+- **Summon altar UI**: `FeaturedBanner` card with rarity aura, "RATE-UP" badge, name/rarity/element/role and "% chance per pull". Exposed via `/api/game/catalog.banner` → GameContext.
+- Tested: self-cleaning `test_banner.py` (set/reject/clear + admin-gate) + e2e curl + UI screenshot; full suite 54/54 + 2 banner tests pass.
+
 ## Backlog
 - **P1**: Arena/PvP (async), daily missions/energy, equipment/skill upgrades, more chapters & bosses, awakening/evolution. Admin: custom jutsu editor, summon-rate tuning, grant Ryo/items to players, campaign-stage editor.
 - **P2**: Sound/music + jutsu VFX, entrance/turn animations, friends/guild, multi-pull summon + pity, auto/speed battle toggle.

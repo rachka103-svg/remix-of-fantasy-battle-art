@@ -11,6 +11,7 @@ export function GameProvider({ children }) {
   const [items, setItems] = useState({});
   const [trials, setTrials] = useState([]);
   const [summonCost, setSummonCost] = useState(300);
+  const [banner, setBanner] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const applyCatalog = useCallback((data) => {
@@ -19,6 +20,7 @@ export function GameProvider({ children }) {
     setItems(data.items || {});
     setTrials(data.trials || []);
     setSummonCost(data.summon_cost || 300);
+    setBanner(data.banner || null);
     const map = {};
     data.ninjas.forEach((n) => { map[n.id] = n; });
     setCatalogById(map);
@@ -43,7 +45,7 @@ export function GameProvider({ children }) {
   }, [applyCatalog]);
 
   return (
-    <GameContext.Provider value={{ catalog, catalogById, advantage, stages, items, trials, summonCost, loading, refreshCatalog }}>
+    <GameContext.Provider value={{ catalog, catalogById, advantage, stages, items, trials, summonCost, banner, loading, refreshCatalog }}>
       {children}
     </GameContext.Provider>
   );

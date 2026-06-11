@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Coins, Loader2, Ticket } from "lucide-react";
+import { Sparkles, Coins, Loader2, Ticket, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
@@ -10,7 +10,7 @@ import { auraClass, RaritySparkles, RARITY_TIER } from "@/components/RarityFx";
 
 export default function Summon() {
   const { user, setUser } = useAuth();
-  const { summonCost } = useGame();
+  const { summonCost, banner } = useGame();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
 
@@ -36,6 +36,8 @@ export default function Summon() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 text-center" data-testid="summon-page">
       <h1 className="font-display text-6xl tracking-wide text-white">SUMMONING ALTAR</h1>
       <p className="text-slate-400 mb-8">Call forth heroes & shinobi from across the legends. Rarer summons hold mythic power.</p>
+
+      {banner && <FeaturedBanner banner={banner} />}
 
       <div className="relative panel rounded-2xl p-10 min-h-[420px] flex flex-col items-center justify-center overflow-hidden">
         <div className="absolute inset-0 opacity-30 pointer-events-none"
@@ -102,3 +104,31 @@ export default function Summon() {
     </div>
   );
 }
+
+const FeaturedBanner = ({ banner }) => {
+  const r = RARITY[banner.rarity] || RARITY.R;
+  const pct = Math.round((banner.rate_up_chance || 0) * 100);
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -12 }}
+      animate={{ opacity: 1, y: 0 }}
+      data-testid="summon-banner"
+      className="relative flex items-center gap-4 mb-6 p-3 sm:p-4 rounded-2xl overflow-hidden text-left panel"
+      style={{ border: `1.5px solid ${r.color}`, "--glow": r.color }}
+    >
+      <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ background: `radial-gradient(circle at 12% 50%, ${r.color}, transparent 55%)` }} />
+      <div className={`relative w-20 h-24 sm:w-24 sm:h-28 shrink-0 rounded-xl overflow-hidden ${auraClass(banner.rarity)}`} style={{ border: `1.5px solid ${r.color}`, "--glow": r.color }}>
+        <img src={banner.portrait} alt={banner.name} className="w-full h-full object-cover object-top" />
+        <RaritySparkles rarity={banner.rarity} />
+      </div>
+      <div className="relative flex-1">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold tracking-widest" style={{ background: r.color, color: "#05050A" }}>
+          <Star className="w-3 h-3" /> RATE-UP
+        </span>
+        <h3 className="font-display text-2xl sm:text-3xl text-white leading-tight mt-1">{banner.name}</h3>
+        <p className="text-xs sm:text-sm" style={{ color: r.color }}>{r.name} · {banner.element} · {banner.role}</p>
+        <p className="text-xs text-slate-300 mt-1">Featured summon — <span className="font-bold text-white">{pct}%</span> chance per pull!</p>
+      </div>
+    </motion.div>
+  );
+};
