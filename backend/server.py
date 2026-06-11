@@ -188,6 +188,7 @@ class ArtGenerateIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     description: str = Field(default="", max_length=600)
     element: Optional[str] = None
+    rarity: Optional[str] = None
     style: str = Field(default="anime", max_length=40)
     pose: str = Field(default="", max_length=200)
     model: str = "flash"  # "pro" | "flash"
@@ -696,7 +697,7 @@ async def _ai_hero_design(body: HeroGenerateIn) -> dict:
     }
 
 
-async def _ai_hero_portrait(hid: str, name: str, element: str, role: str, lore: str) -> str:
+async def _ai_hero_portrait(hid: str, name: str, element: str, role: str, lore: str, rarity: str = "SR") -> str:
     key = os.environ["EMERGENT_LLM_KEY"]
     chat = LlmChat(api_key=key, session_id=f"hero-art-{uuid.uuid4()}",
                    system_message="You generate high-quality, richly varied anime character portraits.")
@@ -704,7 +705,7 @@ async def _ai_hero_portrait(hid: str, name: str, element: str, role: str, lore: 
     var = _variation_modifiers(1)[0]
     prompt = (
         f"Anime-style vertical character portrait of an original fictional ninja warrior named {name}, "
-        f"a {element}-element {role}. {lore} {var['angle']}, detailed ninja outfit with subtle "
+        f"a {element}-element {role}. {lore}{_rarity_detail(rarity)} {var['angle']}, detailed ninja outfit with subtle "
         f"{element.lower()} energy effects. Distinct setting: {var['bg']}. Lighting: {var['light']}. "
         f"Color palette: {var['palette']}. Make it unique and original — avoid a generic dark gradient "
         "backdrop. Highly detailed digital painting, 3:4 portrait aspect ratio. No text, no watermark, no signature."
@@ -731,7 +732,7 @@ async def admin_list_heroes(_: dict = Depends(get_admin_user)):
 async def admin_generate_hero(body: HeroGenerateIn, _: dict = Depends(get_admin_user)):
     design = await _ai_hero_design(body)
     hid = _unique_id(_slugify(body.name))
-    portrait = await _ai_hero_portrait(hid, body.name, design["element"], design["role"], design["lore"])
+    portrait = await _ai_hero_portrait(hid, body.name, design["element"], design["role"], design["lore"], design["rarity"])
     draft = {
         "id": hid, "name": body.name.strip(), "title": design["title"],
         "element": design["element"], "rarity": design["rarity"], "role": design["role"],
@@ -805,6 +806,21 @@ ART_MODELS = {
     "flash": "gemini-3.1-flash-image-preview",
 }
 
+# Higher rarity = more ornate, detailed, effect-heavy art. Drives the prompt's detail tier.
+RARITY_ART = {
+    "R":   "clean, grounded design with modest practical details, simple attire and minimal special effects",
+    "SR":  "a more detailed costume with decorative accents, refined gear and a subtle elemental glow",
+    "SSR": "a highly detailed, ornate costume with rich materials, glowing elemental effects and a dynamic energy aura",
+    "UR":  "extremely intricate ornate armor with gold and gem accents, a radiant elemental aura, dramatic magical particle effects and an epic atmosphere",
+    "LR":  "an ultra-detailed god-tier splash-art design with an overwhelming radiant aura, divine cosmic energy, elaborate ornamentation, swirling particle effects and a legendary mythic presence at the highest level of detail",
+}
+
+
+def _rarity_detail(rarity) -> str:
+    if rarity in RARITY_ART:
+        return f" Rarity tier {rarity}: {RARITY_ART[rarity]}."
+    return ""
+
 # Diverse modifier pools so each variation in a batch is visually distinct
 # (the #1 cause of "generic AI art" is reusing the same background/lighting prompt).
 ART_BACKGROUNDS = [
@@ -853,13 +869,16 @@ def _variation_modifiers(count: int) -> list:
     return [{"bg": bgs[i], "light": lights[i], "angle": angles[i], "palette": pals[i]} for i in range(count)]
 
 
-def _build_art_prompt(name: str, description: str, element: Optional[str], style: str, pose: str, var: dict) -> str:
+def _build_art_prompt(name: str, description: str, element: Optional[str], style: str, pose: str, var: dict, rarity: Optional[str] = None) -> str:
     style = (style or "anime").strip()
     parts = [f"{style} style character art of an original fictional ninja warrior named {name}."]
     if description.strip():
         parts.append(description.strip())
     if element in gd.ELEMENTS:
         parts.append(f"{element}-element themed, with subtle {element.lower()} energy effects.")
+    rd = _rarity_detail(rarity)
+    if rd:
+        parts.append(rd.strip())
     parts.append(pose.strip() if pose.strip() else f"Composition: {var['angle']}.")
     parts.append(f"Distinct setting: {var['bg']}.")
     parts.append(f"Lighting: {var['light']}. Color palette: {var['palette']}.")
@@ -912,7 +931,7 @@ async def admin_art_generate(body: ArtGenerateIn, _: dict = Depends(get_admin_us
     model_id = ART_MODELS.get(body.model, ART_MODELS["flash"])
     count = max(1, min(4, body.count))
     mods = _variation_modifiers(count)
-    prompts = [_build_art_prompt(body.name, body.description, body.element, body.style, body.pose, mods[i]) for i in range(count)]
+    prompts = [_build_art_prompt(body.name, body.description, body.element, body.style, body.pose, mods[i], body.rarity) for i in range(count)]
     results = await asyncio.gather(*[_generate_art_image(prompts[i], model_id) for i in range(count)], return_exceptions=True)
     images = []
     for i, r in enumerate(results):

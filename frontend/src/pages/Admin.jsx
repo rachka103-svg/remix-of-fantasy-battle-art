@@ -231,7 +231,7 @@ function DraftEditor({ draft, setDraft, onSave, saving }) {
 
 /* ----------------------------- Art Studio ----------------------------- */
 function ArtStudio({ catalog, onApplied }) {
-  const [form, setForm] = useState({ name: "", description: "", element: "none", style: "anime", pose: "", model: "pro" });
+  const [form, setForm] = useState({ name: "", description: "", element: "none", rarity: "SSR", style: "anime", pose: "", model: "pro" });
   const [busy, setBusy] = useState(false);
   const [describing, setDescribing] = useState(false);
   const [images, setImages] = useState([]);
@@ -246,6 +246,7 @@ function ArtStudio({ catalog, onApplied }) {
       ...f,
       name: f.name.trim() || pick(SURPRISE_NAMES),
       element: pick(ELEMENTS),
+      rarity: pick(RARITIES),
       style: pick(ART_STYLES),
       pose: pick(SURPRISE_POSES),
       description: "",
@@ -281,6 +282,7 @@ function ArtStudio({ catalog, onApplied }) {
         name: form.name.trim(), description: form.description.trim(), style: form.style,
         pose: form.pose.trim(), model: form.model, count: 4,
         ...(form.element !== "none" && { element: form.element }),
+        ...(form.rarity !== "none" && { rarity: form.rarity }),
       });
       setImages(data.images);
       toast.success(`${data.images.length} variations ready`);
@@ -326,11 +328,17 @@ function ArtStudio({ catalog, onApplied }) {
           <input className={sel} data-testid="art-name" value={form.name} maxLength={60}
             onChange={(e) => set("name", e.target.value)} placeholder="e.g. Raiden Kage" />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <Field label="Element">
             <select className={sel} data-testid="art-element" value={form.element} onChange={(e) => set("element", e.target.value)}>
               <option value="none">None</option>
               {ELEMENTS.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </Field>
+          <Field label="Rarity">
+            <select className={sel} data-testid="art-rarity" value={form.rarity} onChange={(e) => set("rarity", e.target.value)}>
+              <option value="none">None</option>
+              {RARITIES.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
           </Field>
           <Field label="Art Style">
@@ -339,6 +347,7 @@ function ArtStudio({ catalog, onApplied }) {
             </select>
           </Field>
         </div>
+        <p className="text-[11px] text-slate-500 -mt-1">Higher rarity = more ornate, detailed and effect-heavy art (R → LR).</p>
         <div>
           <div className="flex items-center justify-between">
             <span className="text-xs uppercase tracking-widest text-slate-500">Description / Details</span>
