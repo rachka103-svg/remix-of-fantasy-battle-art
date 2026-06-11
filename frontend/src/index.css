@@ -154,3 +154,35 @@ body {
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
     animation: shineSweep 3.2s ease-in-out infinite;
 }
+
+/* ---------- Rarity aura tiers (SSR / UR / LR) ---------- */
+@keyframes auraPulse2 {
+    0%, 100% { box-shadow: 0 0 10px var(--glow), 0 0 22px var(--glow), inset 0 0 10px var(--glow); }
+    50%      { box-shadow: 0 0 16px var(--glow), 0 0 34px var(--glow), inset 0 0 16px var(--glow); }
+}
+@keyframes auraPulse3 {
+    0%, 100% { box-shadow: 0 0 14px var(--glow), 0 0 30px var(--glow), inset 0 0 14px var(--glow); }
+    50%      { box-shadow: 0 0 24px var(--glow), 0 0 52px var(--glow), inset 0 0 22px var(--glow); }
+}
+@keyframes auraPulse4 {
+    0%, 100% { box-shadow: 0 0 18px var(--glow), 0 0 42px var(--glow), inset 0 0 18px var(--glow); }
+    50%      { box-shadow: 0 0 32px var(--glow), 0 0 72px var(--glow), inset 0 0 30px var(--glow); }
+}
+.aura-2 { animation: auraPulse2 2.6s ease-in-out infinite; }
+.aura-3 { animation: auraPulse3 2.2s ease-in-out infinite; }
+.aura-4 { animation: auraPulse4 1.7s ease-in-out infinite; }
+
+@keyframes sparkleFloat {
+    0%   { transform: translateY(10px) scale(0.4); opacity: 0; }
+    25%  { opacity: 1; }
+    100% { transform: translateY(-22px) scale(1.1); opacity: 0; }
+}
+.sparkle {
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 9999px;
+    background: var(--glow);
+    box-shadow: 0 0 8px var(--glow), 0 0 14px var(--glow);
+    pointer-events: none;
+    animation: sparkleFloat 2.6s ease-in-out infinite;
+}

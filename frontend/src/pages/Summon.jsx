@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
 import api, { formatApiErrorDetail } from "@/lib/api";
 import { RARITY } from "@/lib/styles";
+import { auraClass, RaritySparkles, RARITY_TIER } from "@/components/RarityFx";
 
 export default function Summon() {
   const { user, setUser } = useAuth();
@@ -55,9 +56,12 @@ export default function Summon() {
               className="relative z-10"
               data-testid="summon-result"
             >
-              <div className="relative w-48 mx-auto rounded-xl overflow-hidden" style={{ boxShadow: `0 0 40px ${rarity.color}` }}>
+              <div className={`relative w-48 mx-auto rounded-xl overflow-hidden ${auraClass(result.rarity)}`}
+                style={{ "--glow": rarity.color, boxShadow: `0 0 40px ${rarity.color}` }}>
                 <img src={result.portrait} alt={result.name} className="w-full aspect-[3/4] object-cover object-top" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                <RaritySparkles rarity={result.rarity} />
+                {RARITY_TIER[result.rarity] >= 3 && <span className="absolute inset-0 shine-sweep pointer-events-none" />}
                 <span className="absolute top-2 left-2 font-display text-lg px-2 rounded text-[#05050A]" style={{ background: rarity.color }}>{result.rarity}</span>
               </div>
               <h2 className="font-display text-4xl tracking-wide text-white mt-4">{result.name}</h2>

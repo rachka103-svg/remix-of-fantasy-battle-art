@@ -47,6 +47,10 @@ Casual mobile/web gamer who enjoys anime gacha RPGs (collect heroes, build a tea
 - **AI generator improvement**: Art Studio "Surprise Me" randomizer (random name/element/style/pose) for instant varied concepts.
 - Tested: e2e 5-cap (sent 6 → saved 5 at Lv.20), hard-reload save now 200, 17/17 fast pytest pass.
 
+## Implemented (2026-06-11 — Rarity art detail + animated auras)
+- **Rarity-tiered AI art**: `RARITY_ART` detail map scales prompt ornamentation/effects (R clean → LR god-tier splash art). Wired into Art Studio (new Rarity dropdown) and Hero Generator (uses hero's rarity).
+- **Rarity card auras (frontend-only, no credits)**: `RarityFx.jsx` + CSS aura tiers — SSR/UR/LR cards get an animated pulsing glow, UR/LR add a shine sweep, and UR/LR float sparkle particles. Applied in `NinjaCard` and the Summon reveal so high-rarity heroes pop. Base R/SR stay clean.
+
 ## Backlog
 - **P1**: Arena/PvP (async), daily missions/energy, equipment/skill upgrades, more chapters & bosses, awakening/evolution. Admin: custom jutsu editor, summon-rate tuning, grant Ryo/items to players, campaign-stage editor.
 - **P2**: Sound/music + jutsu VFX, entrance/turn animations, friends/guild, multi-pull summon + pity, auto/speed battle toggle.
